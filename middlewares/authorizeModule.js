@@ -1,5 +1,17 @@
 // middlewares/authorizeModule.js
 
+const isAdminUser = (user) => Boolean(user?.is_admin || user?.isAdmin || user?.role === 'admin');
+
+/**
+ * Checks whether a user may perform `action` on a module (admins always may).
+ */
+const hasModulePermission = (user, tableName, action) => {
+    if (isAdminUser(user)) return true;
+    const table = String(tableName || '').toLowerCase();
+    const userPermissions = user?.permissions || [];
+    return userPermissions.some(p => p === `${table}:${action}` || p === `${table}:manage` || p === '*');
+};
+
 /**
  * Middleware to check granular permissions or admin status.
  * @param {string} action - 'read', 'create', 'update', 'delete', or 'admin'
@@ -13,11 +25,8 @@ const checkPermission = (action = 'read') => {
                 return res.status(401).json({ success: false, message: 'Unauthorized: User missing from request context.' });
             }
 
-            // 1. Admin Flag Check
-            const isAdmin = Boolean(user.is_admin || user.isAdmin || user.role === 'admin');
-
-            // If user is admin, bypass all granular checks
-            if (isAdmin) {
+            // 1. Admin Flag Check: admins bypass all granular checks
+            if (isAdminUser(user)) {
                 return next();
             }
 
@@ -36,14 +45,8 @@ const checkPermission = (action = 'read') => {
                 return res.status(400).json({ success: false, message: 'Bad Request: Module target name unresolved.' });
             }
 
-            // 4. Check Granular Module Permissions
-            const userPermissions = user.permissions || []; // Expected Array: ['users:read', 'invoices:delete', ...]
-            const requiredPermission = `${tableName}:${action}`;
-            const managePermission = `${tableName}:manage`;
-
-            const hasAccess = userPermissions.some(p => p === requiredPermission || p === managePermission || p === '*');
-
-            if (!hasAccess) {
+            // 4. Check Granular Module Permissions (expected: ['users:read', 'invoices:delete', ...])
+            if (!hasModulePermission(user, tableName, action)) {
                 return res.status(403).json({
                     success: false,
                     message: `Forbidden: You lack '${action}' permission for the '${tableName}' module.`
@@ -62,9 +65,7 @@ const checkPermission = (action = 'read') => {
  * Express middleware helper dedicated to strictly guarding Admin-Only routes.
  */
 const requireAdmin = (req, res, next) => {
-    const isAdmin = Boolean(req.user?.is_admin || req.user?.isAdmin || req.user?.role === 'admin');
-    
-    if (!isAdmin) {
+    if (!isAdminUser(req.user)) {
         return res.status(403).json({ 
             success: false, 
             message: 'Access denied: Admin privileges required.' 
@@ -74,4 +75,4 @@ const requireAdmin = (req, res, next) => {
     next();
 };
 
-module.exports = { checkPermission, requireAdmin };
+module.exports = { checkPermission, requireAdmin, hasModulePermission };

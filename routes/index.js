@@ -1,0 +1,43 @@
+const express = require('express');
+const { verifyToken } = require('../middlewares/authMiddleware');
+const { requireAdmin } = require('../middlewares/authorizeModule');
+
+const authRoutes = require('./authRoutes');
+const emailRoutes = require('./emailRoutes');
+const moduleRoutes = require('./moduleRoutes');
+const relationshipRoutes = require('./relationshipRoutes');
+const teamRoutes = require('./teamRoutes');
+const userRoutes = require('./userRoutes');
+const dashboardRoutes = require('./dashboardRoutes');
+const reportRoutes = require('./reportRoutes');
+const templateRoutes = require('./templateRoutes');
+const valueListRoutes = require('./valueListRoutes');
+const emailAccountRoutes = require('./emailAccountRoutes');
+const emailAccountController = require('../controllers/emailAccountController');
+const moduleLogicRoutes = require('./moduleLogicRoutes');
+const emailLogRoutes = require('./emailLogRoutes');
+
+const router = express.Router();
+
+// Public (individual routes opt into auth)
+router.use('/auth', authRoutes);
+// Microsoft redirects the browser here after the Exchange sign-in (matched to the admin's request by `state`)
+router.get('/email-accounts/exchange/callback', emailAccountController.exchangeCallback);
+
+// Authenticated
+router.use(emailRoutes); // /fetch-emails, /emails (auth applied per route)
+router.use('/modules', verifyToken, moduleRoutes);
+router.use('/teams', verifyToken, teamRoutes);
+router.use('/dashboards', verifyToken, dashboardRoutes);
+router.use('/reports', verifyToken, reportRoutes);
+
+// Admin only
+router.use('/relationships', verifyToken, requireAdmin, relationshipRoutes);
+router.use('/users', verifyToken, requireAdmin, userRoutes);
+router.use('/templates', verifyToken, requireAdmin, templateRoutes);
+router.use('/value-lists', verifyToken, requireAdmin, valueListRoutes);
+router.use('/email-accounts', verifyToken, requireAdmin, emailAccountRoutes);
+router.use('/module-logic', verifyToken, requireAdmin, moduleLogicRoutes);
+router.use('/email-logs', verifyToken, requireAdmin, emailLogRoutes);
+
+module.exports = router;

@@ -128,7 +128,7 @@ describe('ModuleService Unit Tests', () => {
     // DATA FETCHING & DECRYPTION TESTS
     // -------------------------------------------------------------
     describe('getModuleDataAndSchema', () => {
-        test('should fetch schema and decrypt sensitive password fields from data rows', async () => {
+        test('should fetch schema and never return password field values', async () => {
             // Mock Schema Metadata response
             executeQuery.mockResolvedValueOnce([
                 { name: 'username', type: 'VARCHAR(255)', relatedTable: null, isRequired: 1, isReadOnly: 0, showInList: 1 },
@@ -147,7 +147,8 @@ describe('ModuleService Unit Tests', () => {
             const response = await moduleService.getModuleDataAndSchema('api_keys');
 
             expect(response.columns.length).toBe(3); // id + username + access_key
-            expect(response.rows[0].access_key).toBe(secretVal); // Should auto-decrypt
+            expect(response.rows[0].access_key).toBeNull(); // Write-only: neither plaintext nor ciphertext
+            expect(response.rows[0].username).toBe('john_doe');
         });
     });
 

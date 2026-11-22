@@ -1,14 +1,28 @@
 const Imap = require('node-imap');
 const { simpleParser } = require('mailparser');
 const emailService = require('./emailService');
+const emailLogService = require('./emailLogService');
+const { normalizeBody, toSnippet } = require('./emailBodyService');
 class ImapService {
-    fetchAndSaveEmails(username, password, imapServer) {
+    // options: { port, tls, account: { id, name } } (993 over TLS by default; account for the email log)
+    fetchAndSaveEmails(username, password, imapServer, { port = 993, tls = true, account = {} } = {}) {
+        // Messages that couldn't be read are logged and skipped
+        const logMessageProblem = (level, seqno, message, error) => emailLogService.log({
+            level,
+            category: 'inbound',
+            action: 'parse',
+            message: `Message ${seqno} of ${account.name ? `"${account.name}"` : `${username}@${imapServer}`}: ${message}`,
+            accountId: account.id,
+            details: { seqno, host: imapServer, username },
+            error
+        });
         const imap = new Imap({
             user: username,
             password: password,
             host: imapServer,
-            port: 993,
-            tls: { rejectUnauthorized: false }
+            port,
+            tls,
+            tlsOptions: { rejectUnauthorized: false }
         });
 
         let emailList = [];
@@ -19,10 +33,16 @@ class ImapService {
                 console.log('Successfully connected and authenticated.');
 
                 imap.openBox('INBOX', true, (err, box) => {
-                    if (err) return reject(err);
+                    if (err) {
+                        imap.end();
+                        return reject(err);
+                    }
 
                     imap.search(['UNSEEN'], (err, results) => {
-                        if (err) return reject(err);
+                        if (err) {
+                            imap.end();
+                            return reject(err);
+                        }
 
                         console.log(`Found ${results.length} unread emails.`);
 
@@ -39,39 +59,52 @@ class ImapService {
                             struct: true
                         });
 
+                        // Saves the batch once every message was read (or skipped)
+                        const finishMessage = async () => {
+                            mailCount++;
+                            if (mailCount !== targetResults.length) return;
+                            try {
+                                await emailService.saveEmailsToDB(emailList);
+                                resolve(emailList.length);
+                            } catch (dbErr) {
+                                reject(dbErr);
+                            } finally {
+                                imap.end();
+                            }
+                        };
+
                         fetch.on('message', (msg, seqno) => {
                             msg.on('body', (stream) => {
                                 simpleParser(stream, async (err, parsed) => {
                                     if (err) {
                                         console.error(`Error parsing message ${seqno}:`, err);
-                                        mailCount++;
+                                        await logMessageProblem('error', seqno, `could not be parsed and was skipped: ${err.message}`, err);
+                                        await finishMessage();
                                         return;
                                     }
 
                                     const htmlBody = parsed.html || parsed.textAsHtml || parsed.text || '';
+                                    // Messages whose headers didn't parse keep their raw MIME here; the preview is
+                                    // taken from the decoded body (the full body is decoded again when opened)
+                                    let snippet = '';
+                                    try {
+                                        snippet = toSnippet(await normalizeBody(htmlBody));
+                                    } catch (decodeErr) {
+                                        console.warn(`Could not decode message ${seqno} for its preview:`, decodeErr.message);
+                                        await logMessageProblem('warning', seqno, `its preview could not be decoded: ${decodeErr.message}`, decodeErr);
+                                    }
 
                                     const emailData = {
                                         mail_uuid: `uuid-${seqno}-${Date.now()}`,
                                         sender_email: parsed.from ? parsed.from.text : `sender-${seqno}@example.com`,
                                         subject: parsed.subject || `Subject ${seqno}`,
                                         received_at: parsed.date ? parsed.date.toISOString() : new Date().toISOString(),
-                                        snippet: parsed.text ? parsed.text.substring(0, 150) : 'No preview layout.',
+                                        snippet: snippet || 'No preview available.',
                                         raw_body: htmlBody
                                     };
 
                                     emailList.push(emailData);
-                                    mailCount++;
-
-                                    if (mailCount === targetResults.length) {
-                                        try {
-                                            await emailService.saveEmailsToDB(emailList);
-                                            resolve(mailCount);
-                                        } catch (dbErr) {
-                                            reject(dbErr);
-                                        } finally {
-                                            imap.end();
-                                        }
-                                    }
+                                    await finishMessage();
                                 });
                             });
                         });
@@ -85,7 +118,10 @@ class ImapService {
             });
 
             imap.on('error', (err) => {
-                reject(new Error(`IMAP Connection Error: ${err.message}`));
+                // The IMAP codes (e.g. textCode AUTHENTICATIONFAILED, code ENOTFOUND) stay on the cause for the email log
+                const error = new Error(`IMAP Connection Error: ${err.message}`);
+                error.cause = err;
+                reject(error);
             });
 
             imap.on('end', () => {

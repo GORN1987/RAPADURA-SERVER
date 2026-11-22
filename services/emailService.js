@@ -1,5 +1,7 @@
 const imapService = require('./imapService');
 const { executeQuery } = require('../db');
+const { normalizeBody } = require('./emailBodyService');
+const emailLogService = require('./emailLogService');
 
 class EmailService {
     // Business formatting rule helper
@@ -10,9 +12,38 @@ class EmailService {
             .replace('T', ' ');
     }
 
-    async processAndFetchEmails(username, password, imapServer) {
+    // options: { port, tls } of the IMAP server (993 over TLS by default)
+    async processAndFetchEmails(username, password, imapServer, options = {}) {
         // Interacts with your external IMAP system
-        return await imapService.fetchAndSaveEmails(username, password, imapServer);
+        return await imapService.fetchAndSaveEmails(username, password, imapServer, options);
+    }
+
+    /*
+     * Imports the unread mail of an inbound account ({ id, name, host, port, tls, username,
+     * password }; id/name empty for credentials sent with the request), logging the result in the
+     * email log. Resolves to the number of emails processed.
+     */
+    async syncAccount(account) {
+        const details = {
+            account: { id: account.id, name: account.name, host: account.host, port: account.port || 993, tls: account.tls ?? true, username: account.username }
+        };
+        const label = account.name ? `"${account.name}"` : `${account.username}@${account.host}`;
+        try {
+            if (!account.password) {
+                throw new Error(`The IMAP password of ${label} can't be read (missing, or EMAIL_SECRET_KEY changed). Enter it again in Email Settings.`);
+            }
+            const count = await this.processAndFetchEmails(account.username, account.password, account.host, {
+                port: account.port,
+                tls: account.tls,
+                account: { id: account.id, name: account.name }
+            });
+            await emailLogService.info('inbound', 'sync', `Synced ${count} email(s) from ${label}.`, { accountId: account.id, details: { ...details, count } });
+            return count;
+        } catch (err) {
+            await emailLogService.error('inbound', 'sync', `Sync of ${label} failed: ${err.message}`, { accountId: account.id, details, error: err });
+            err.emailLogged = true;
+            throw err;
+        }
     }
 
     async saveEmailsToDB(emails) {
@@ -48,7 +79,8 @@ class EmailService {
         const offset = (page - 1) * limit;
         const order = sort.toUpperCase() === 'ASC' ? 'ASC' : 'DESC';
 
-        const dataQuery = `SELECT * FROM unread_emails ORDER BY received_at ${order} LIMIT ? OFFSET ?`;
+        // Bodies can be several MB (attachments): the list only needs the preview, the body is loaded on open
+        const dataQuery = `SELECT id, mail_uuid, sender_email, subject, received_at, snippet, is_read FROM unread_emails ORDER BY received_at ${order} LIMIT ? OFFSET ?`;
         const countQuery = `SELECT COUNT(*) as total FROM unread_emails`;
 
         const [rows, countResult] = await Promise.all([
@@ -63,6 +95,18 @@ class EmailService {
             totalItems,
             totalPages: Math.ceil(totalItems / limit)
         };
+    }
+
+    // One email with its body decoded for display: { email, html, text, attachments } or null
+    async getEmailBody(id) {
+        const rows = await executeQuery(
+            'SELECT id, sender_email, subject, received_at, raw_body FROM unread_emails WHERE id = ?',
+            [id]
+        );
+        if (!rows.length) return null;
+        const { raw_body: rawBody, ...email } = rows[0];
+        const { html, text, attachments } = await normalizeBody(rawBody);
+        return { email, html, text, attachments };
     }
 }
 

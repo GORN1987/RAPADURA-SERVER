@@ -1,13 +1,127 @@
 const moduleService = require('../services/moduleService');
-const permissionService = require('../services/permissionService'); 
-const { executeQuery } = require('../db'); // Ensure correct db path
+const permissionService = require('../services/permissionService');
+const teamService = require('../services/teamService');
+const auditService = require('../services/auditService');
+const listPreferenceService = require('../services/listPreferenceService');
+const uploadService = require('../services/uploadService');
+const { executeQuery } = require('../db');
+
+// Only admins may grant or revoke admin rights, even when they can edit user records
+const stripAdminOnlyFields = (req) => {
+    const { tableName } = req.params;
+    if (tableName !== 'users' || teamService.isAdminUser(req.user) || !req.body) return req.body;
+    return Object.fromEntries(Object.entries(req.body).filter(([key]) => key.toLowerCase() !== 'is_admin'));
+};
+
+// Non-admins may only change records that share a team with them; others look like missing records
+const ensureRecordAccess = async (req, res) => {
+    const { tableName, id } = req.params;
+    if (!sanitizeIdentifier(tableName) || !Number.isInteger(Number(id))) {
+        res.status(400).json({ success: false, message: 'Invalid record reference.' });
+        return false;
+    }
+    if (!(await teamService.canAccessRecord(tableName, Number(id), req.user))) {
+        res.status(404).json({ success: false, message: 'Record not found or not accessible to your teams.' });
+        return false;
+    }
+    return true;
+};
+
+// Identifier sanitizer to prevent SQL injection while allowing safe standard column names
+const sanitizeIdentifier = (identifier) => {
+    if (typeof identifier !== 'string') return null;
+    const trimmed = identifier.trim();
+    return /^[a-zA-Z0-9_]+$/.test(trimmed) ? trimmed : null;
+};
+
+// Helper to safely parse stringified array payloads or JSON parameters
+const parseArrayData = (data) => {
+    if (!data) return [];
+    if (Array.isArray(data)) return data;
+    if (typeof data === 'object') return [data];
+    if (typeof data === 'string') {
+        try {
+            let parsed = JSON.parse(data);
+            if (typeof parsed === 'string') parsed = JSON.parse(parsed);
+            return Array.isArray(parsed) ? parsed : (typeof parsed === 'object' ? [parsed] : []);
+        } catch (e) {
+            return [];
+        }
+    }
+    return [];
+};
 
 class ModuleController {
+    constructor() {
+        // Auto-bind class methods to retain 'this' context when used as Express route callbacks
+        const methodNames = Object.getOwnPropertyNames(ModuleController.prototype);
+        for (const name of methodNames) {
+            if (name !== 'constructor' && typeof this[name] === 'function') {
+                this[name] = this[name].bind(this);
+            }
+        }
+    }
 
     /**
-     * Helper to fetch user permissions and format them into 'module:action' strings
-     * Maps DB flags: can_view -> read, can_create -> create, can_edit -> update, can_delete -> delete
+     * Normalizes visibility flags across various frontend schema expectations
      */
+    static normalizeColumnFlags(columns) {
+        if (!Array.isArray(columns)) return [];
+
+        return columns.map(col => {
+            const isHidden = col.is_hidden === true || col.is_hidden === 1 || col.isHidden === true;
+            const explicitVis = col.showInList ?? col.show_in_list ?? col.in_list_view ?? col.inListView ?? col.visible;
+            const isVisible = isHidden ? false : (explicitVis !== undefined ? Boolean(explicitVis) : true);
+
+            return {
+                ...col,
+                showInList: isVisible,
+                show_in_list: isVisible,
+                inListView: isVisible,
+                in_list_view: isVisible,
+                visible: isVisible,
+                is_hidden: !isVisible,
+                isHidden: !isVisible
+            };
+        });
+    }
+
+    /**
+     * Maps essential UI key aliases (field, accessorKey, headerName, etc.) to columns
+     * preventing fallback captions like "col 1", "col 2".
+     */
+    static formatColumnsForUI(columns) {
+        const normalized = ModuleController.normalizeColumnFlags(columns);
+
+        return normalized.map(col => {
+            const rawName = col.name || col.field || col.Field || col.column_name || '';
+
+            // Format human-readable title (e.g. "test_date" -> "Test Date")
+            const humanizedLabel = col.displayName || col.label || (
+                rawName ? rawName.replace(/_/g, ' ').replace(/\b\w/g, l => l.toUpperCase()) : 'Unnamed Column'
+            );
+
+            return {
+                ...col,
+                name: rawName,
+                field: rawName,
+                key: rawName,
+                accessorKey: rawName,
+                dataIndex: rawName,
+
+                label: humanizedLabel,
+                header: humanizedLabel,
+                headerName: humanizedLabel,
+                title: humanizedLabel,
+                displayName: humanizedLabel,
+
+                searchable: col.searchable !== undefined ? col.searchable : true,
+                filterable: col.filterable !== undefined ? col.filterable : true,
+                sortable: col.sortable !== undefined ? col.sortable : true
+            };
+        });
+    }
+
     async getUserPermissions(userId) {
         try {
             const query = `
@@ -17,13 +131,12 @@ class ModuleController {
             `;
             const rows = await executeQuery(query, [userId]);
             const permissions = [];
-            
-            for (const row of rows) {
-                const moduleName = row.module_name.toLowerCase();
 
-                if (row.can_view)   permissions.push(`${moduleName}:read`);
+            for (const row of rows) {
+                const moduleName = (row.module_name || '').toLowerCase();
+                if (row.can_view) permissions.push(`${moduleName}:read`);
                 if (row.can_create) permissions.push(`${moduleName}:create`);
-                if (row.can_edit)   permissions.push(`${moduleName}:update`);
+                if (row.can_edit) permissions.push(`${moduleName}:update`);
                 if (row.can_delete) permissions.push(`${moduleName}:delete`);
             }
 
@@ -34,7 +147,6 @@ class ModuleController {
         }
     }
 
-    // Update permissions for a specific user
     async updateUserPermissions(req, res) {
         try {
             const { userId } = req.params;
@@ -65,14 +177,14 @@ class ModuleController {
     }
 
     async createDynamicTable(req, res) {
-        const { displayName, tableName, fields } = req.body;
+        const { displayName, tableName, fields, icon } = req.body;
 
         if (!displayName || !tableName || !fields || !Array.isArray(fields) || fields.length === 0) {
             return res.status(400).json({ success: false, message: 'Missing module configuration schema properties.' });
         }
 
         try {
-            await moduleService.createModuleSchema(displayName, tableName, fields);
+            await moduleService.createModuleSchema(displayName, tableName, fields, icon);
             return res.json({ success: true, message: 'Table deployed successfully.' });
         } catch (error) {
             console.error('Module Generation Failure:', error);
@@ -81,7 +193,7 @@ class ModuleController {
     }
 
     async updateModuleSchema(req, res) {
-        const { displayName, tableName, fields } = req.body;
+        const { displayName, tableName, fields, icon } = req.body;
 
         if (!displayName || !tableName || !fields || !Array.isArray(fields) || fields.length === 0) {
             return res.status(400).json({
@@ -91,7 +203,7 @@ class ModuleController {
         }
 
         try {
-            await moduleService.updateModuleSchema(displayName, tableName, fields);
+            await moduleService.updateModuleSchema(displayName, tableName, fields, icon);
             return res.json({
                 success: true,
                 message: 'Module schema definitions altered successfully.'
@@ -107,10 +219,11 @@ class ModuleController {
 
     async updateModuleRecord(req, res) {
         const { tableName, id } = req.params;
-        const recordData = req.body;
+        const recordData = stripAdminOnlyFields(req);
 
         try {
-            await moduleService.updateModuleRecord(tableName, id, recordData);
+            if (!(await ensureRecordAccess(req, res))) return undefined;
+            await moduleService.updateModuleRecord(tableName, id, recordData, { user: req.user });
             return res.json({ success: true, message: 'Dynamic engine data matrix row updated successfully.' });
         } catch (error) {
             console.error(`Dynamic record adjustment failure on "${tableName}" for ID ${id}:`, error);
@@ -118,31 +231,34 @@ class ModuleController {
         }
     }
 
-    async getModuleRelationships(req, res) {
-        const { tableName } = req.params;
-        try {
-            const relatedTables = await moduleService.getModuleRelationships(tableName);
-            return res.json({ success: true, relatedTables });
-        } catch (error) {
-            console.error(`Failed resolving dynamic child relations for ${tableName}:`, error);
-            return res.status(500).json({ success: false, message: error.message });
-        }
-    }
-
     async getModuleContent(req, res) {
         const { tableName } = req.params;
         try {
-            const payload = await moduleService.getModuleDataAndSchema(tableName);
-            
-            // Map columns to guarantee List View Flags are included in schema response
+            // Extracts and normalizes filters array from query params strictly as an array
+            const rawFilters = req.query.filters || req.query.query || req.query.search;
+            const parsedFilters = parseArrayData(rawFilters);
+
+            const payload = await moduleService.getModuleDataAndSchema(tableName, parsedFilters, { user: req.user });
+
+            let formattedColumns = [];
             if (payload && Array.isArray(payload.columns)) {
-                payload.columns = payload.columns.map(col => ({
-                    ...col,
-                    showInList: col.showInList ?? col.show_in_list ?? col.in_list_view ?? true
-                }));
+                formattedColumns = ModuleController.formatColumnsForUI(payload.columns);
             }
 
-            return res.json({ success: true, ...payload });
+            const rowsData = payload?.rows || payload?.data || [];
+
+            return res.json({
+                success: true,
+                columns: formattedColumns,
+                rows: rowsData,
+                data: rowsData,
+                meta: {
+                    totalRows: rowsData.length,
+                    searchable: true,
+                    filterable: true,
+                    tableName
+                }
+            });
         } catch (error) {
             console.error(`Failed loading dynamic data for ${tableName}:`, error);
             return res.status(500).json({ success: false, message: error.message });
@@ -171,8 +287,20 @@ class ModuleController {
             }
         }
 
-        if (!layout || !Array.isArray(layout.tabs)) {
-            return res.status(400).json({ success: false, message: 'Invalid or missing layout configuration payload.' });
+        const isValidPayload = Boolean(
+            layout && (
+                Array.isArray(layout) ||
+                Array.isArray(layout.tabs) ||
+                Array.isArray(layout.columns) ||
+                Array.isArray(layout.listViewColumns) ||
+                Array.isArray(layout.fields) ||
+                Array.isArray(layout.layout_definition) ||
+                typeof layout === 'object'
+            )
+        );
+
+        if (!isValidPayload) {
+            return res.status(400).json({ success: false, message: 'Invalid or missing layout configuration payload format.' });
         }
 
         try {
@@ -198,7 +326,7 @@ class ModuleController {
                 }
             }
 
-            return res.json({ success: true, layout });
+            return res.json({ success: true, layout: layout || null });
         } catch (error) {
             console.error(`Failed to retrieve layout for table "${tableName}":`, error);
             return res.status(500).json({ success: false, message: error.message });
@@ -207,19 +335,35 @@ class ModuleController {
 
     async createModuleRecord(req, res) {
         const { tableName } = req.params;
-        const recordData = req.body;
+        const recordData = stripAdminOnlyFields(req);
         try {
-            await moduleService.insertModuleRecord(tableName, recordData);
-            return res.json({ success: true, message: 'Dynamic engine data matrix updated successfully.' });
+            const result = await moduleService.insertModuleRecord(tableName, recordData, { user: req.user });
+            return res.json({ success: true, id: result.insertId, message: 'Dynamic engine data matrix updated successfully.' });
         } catch (error) {
             console.error(`Dynamic record deployment failure on "${tableName}":`, error);
             return res.status(500).json({ success: false, message: error.message });
         }
     }
 
+    // POST /api/modules/:tableName/files?name=<original file name> — body: the file of a FILE field;
+    // returns its path (/upload/<file>), the value to save on the record
+    async uploadFieldFile(req, res) {
+        try {
+            const file = await uploadService.saveFieldFile(req.body, req.query.name);
+            return res.status(201).json({ success: true, ...file });
+        } catch (error) {
+            if (error instanceof uploadService.UploadError) {
+                return res.status(400).json({ success: false, message: error.message });
+            }
+            console.error(`File upload failure on "${req.params.tableName}":`, error);
+            return res.status(500).json({ success: false, message: 'Failed to upload file.' });
+        }
+    }
+
     async deleteModuleRecord(req, res) {
         const { tableName, id } = req.params;
         try {
+            if (!(await ensureRecordAccess(req, res))) return undefined;
             await moduleService.deleteModuleRecord(tableName, id);
             return res.json({ success: true, message: 'Record removed successfully.' });
         } catch (error) {
@@ -228,24 +372,162 @@ class ModuleController {
         }
     }
 
+    // GET /api/modules/:tableName/list-preferences — the signed-in user's list settings (visible columns, in order)
+    async getListPreferences(req, res) {
+        const tableName = sanitizeIdentifier(req.params.tableName);
+        if (!tableName) return res.status(400).json({ success: false, message: 'Invalid table identifier.' });
+        // The built-in system admin login has no user record to store preferences on
+        if (!req.user?.id) return res.json({ success: true, stored: false, preferences: { visibleColumns: [] } });
+
+        try {
+            const preferences = await listPreferenceService.getPreferences(req.user.id, tableName);
+            return res.json({ success: true, stored: true, preferences });
+        } catch (error) {
+            console.error(`Failed loading list preferences for "${tableName}":`, error);
+            return res.status(500).json({ success: false, message: error.message });
+        }
+    }
+
+    // PUT /api/modules/:tableName/list-preferences  { visibleColumns: [...] } (empty = layout default)
+    async saveListPreferences(req, res) {
+        const tableName = sanitizeIdentifier(req.params.tableName);
+        if (!tableName) return res.status(400).json({ success: false, message: 'Invalid table identifier.' });
+        if (!req.user?.id) return res.json({ success: true, stored: false });
+
+        try {
+            await listPreferenceService.saveVisibleColumns(req.user.id, tableName, req.body?.visibleColumns);
+            return res.json({ success: true, stored: true });
+        } catch (error) {
+            console.error(`Failed saving list preferences for "${tableName}":`, error);
+            return res.status(error.code ? 500 : 400).json({ success: false, message: error.message });
+        }
+    }
+
+    // GET /api/modules/:tableName/record/:id/audit — changes to the record's audited fields, newest first
+    async getRecordAudit(req, res) {
+        const { tableName, id } = req.params;
+        try {
+            if (!(await ensureRecordAccess(req, res))) return undefined;
+            const [auditedFields, entries] = await Promise.all([
+                auditService.getAuditedFields(tableName),
+                auditService.getRecordAudit(tableName, Number(id))
+            ]);
+            return res.json({ success: true, auditedFields, entries });
+        } catch (error) {
+            console.error(`Failed loading audit log for "${tableName}" record ${id}:`, error);
+            return res.status(500).json({ success: false, message: error.message });
+        }
+    }
+
     async searchModuleContent(req, res) {
         const { tableName } = req.params;
-        const { filters } = req.body;
         try {
-            const payload = await moduleService.getModuleDataAndSchema(tableName, filters);
-            
-            // Map columns to guarantee List View Flags are included in schema response
+            const filterData = req.body.filters || req.body.query || req.body.search || req.query.filters || req.query.query || req.query.search;
+            const parsedFilters = parseArrayData(filterData);
+
+            const payload = await moduleService.getModuleDataAndSchema(tableName, parsedFilters, { user: req.user });
+
+            let formattedColumns = [];
             if (payload && Array.isArray(payload.columns)) {
-                payload.columns = payload.columns.map(col => ({
-                    ...col,
-                    showInList: col.showInList ?? col.show_in_list ?? col.in_list_view ?? true
-                }));
+                formattedColumns = ModuleController.formatColumnsForUI(payload.columns);
             }
 
-            return res.json({ success: true, ...payload });
+            const rowsData = payload?.rows || payload?.data || [];
+
+            return res.json({
+                success: true,
+                columns: formattedColumns,
+                rows: rowsData,
+                data: rowsData,
+                meta: {
+                    totalRows: rowsData.length,
+                    searchable: true,
+                    filterable: true,
+                    tableName
+                }
+            });
         } catch (error) {
             console.error(`Failed searching dynamic data for ${tableName}:`, error);
             return res.status(500).json({ success: false, message: error.message });
+        }
+    }
+
+    async getModuleSchema(req, res) {
+        const { tableName } = req.params;
+        const cleanTable = sanitizeIdentifier(tableName);
+        if (!cleanTable) {
+            return res.status(400).json({ success: false, message: 'Invalid table identifier.' });
+        }
+
+        try {
+            const query = `DESCRIBE \`${cleanTable}\``;
+            const columns = await executeQuery(query);
+
+            return res.json({
+                success: true,
+                columns: columns.map(col => ({ Field: col.Field, Type: col.Type }))
+            });
+        } catch (err) {
+            console.error(`Error fetching schema for ${tableName}:`, err);
+            return res.status(500).json({ success: false, message: 'Failed to retrieve table schema.' });
+        }
+    }
+
+    async generateModuleReport(req, res) {
+        const { tableName } = req.params;
+        const cleanTable = sanitizeIdentifier(tableName);
+        const { columns = [], filters = [], groupBy } = req.body;
+
+        if (!cleanTable) {
+            return res.status(400).json({ success: false, message: 'Invalid table name.' });
+        }
+
+        try {
+            const selectedCols = columns.length > 0
+                ? columns.map(col => sanitizeIdentifier(col)).filter(Boolean).map(col => `\`${col}\``).join(', ')
+                : '*';
+
+            let query = `SELECT ${selectedCols || '*'} FROM \`${cleanTable}\``;
+            const queryParams = [];
+            const conditions = [];
+
+            if (filters && filters.length > 0) {
+                filters.forEach(filter => {
+                    const cleanCol = sanitizeIdentifier(filter.column || filter.field);
+                    if (cleanCol && filter.value !== undefined) {
+                        const validOperators = ['=', 'LIKE', '>', '<', '>=', '<='];
+                        const operator = validOperators.includes(filter.operator) ? filter.operator : '=';
+
+                        conditions.push(`\`${cleanCol}\` ${operator} ?`);
+                        queryParams.push(operator === 'LIKE' ? `%${filter.value}%` : filter.value);
+                    }
+                });
+            }
+
+            const accessFilter = await teamService.buildAccessFilter(cleanTable, req.user);
+            if (accessFilter) {
+                conditions.push(accessFilter.sql);
+                queryParams.push(...accessFilter.params);
+            }
+
+            if (conditions.length > 0) {
+                query += ` WHERE ${conditions.join(' AND ')}`;
+            }
+
+            if (groupBy && sanitizeIdentifier(groupBy)) {
+                query += ` GROUP BY \`${sanitizeIdentifier(groupBy)}\``;
+            }
+
+            const data = await executeQuery(query, queryParams);
+
+            return res.json({
+                success: true,
+                data,
+                rows: data
+            });
+        } catch (err) {
+            console.error(`Error generating report for ${tableName}:`, err);
+            return res.status(500).json({ success: false, message: 'Failed to generate report.' });
         }
     }
 }
