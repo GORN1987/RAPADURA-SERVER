@@ -34,13 +34,18 @@ const decodeEntities = (text) => text
     .replace(/&quot;/gi, '"')
     .replace(/&#39;/gi, "'");
 
-// Plain-text preview for list cards
-const toSnippet = ({ html, text }) => {
+// Whole body as plain text with collapsed whitespace (text part preferred, else the HTML stripped)
+const toPlainText = ({ html, text }) => {
     const source = text || decodeEntities(String(html || '')
         .replace(/<(style|script|head)[\s\S]*?<\/\1>/gi, ' ')
         .replace(/<!--[\s\S]*?-->/g, ' ')
         .replace(/<[^>]+>/g, ' '));
-    const compact = source.replace(/\s+/g, ' ').trim();
+    return source.replace(/\s+/g, ' ').trim();
+};
+
+// Plain-text preview for list cards
+const toSnippet = (body) => {
+    const compact = toPlainText(body);
     return compact.length > SNIPPET_LENGTH ? `${compact.slice(0, SNIPPET_LENGTH)}…` : compact;
 };
 
@@ -85,4 +90,4 @@ const normalizeBody = async (rawBody) => {
         : { html: '', text: raw, attachments: [], repaired: false };
 };
 
-module.exports = { normalizeBody, toSnippet };
+module.exports = { normalizeBody, toSnippet, toPlainText };

@@ -11,6 +11,8 @@ const emailAccountService = require('./emailAccountService');
 const moduleLogicService = require('./moduleLogicService');
 const emailLogService = require('./emailLogService');
 const mcpOAuth = require('../mcp/oauthProvider');
+const aiSettingsService = require('./aiSettingsService');
+const emailAiSearchService = require('./emailAiSearchService');
 const { SYSTEM_FIELDS } = require('./systemFields');
 const { ensureCoreTables } = require('./coreSchema');
 const { STANDARD_LAYOUTS } = require('./standardLayouts');
@@ -267,6 +269,8 @@ const runSystemSetup = async () => {
     await moduleLogicService.ensureTable();
     await emailLogService.ensureTables();
     await mcpOAuth.ensureTables();
+    await aiSettingsService.ensureTable();
+    await emailAiSearchService.ensureTables();
     await ensureStandardDateFields();
 };
 

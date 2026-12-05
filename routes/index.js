@@ -17,6 +17,8 @@ const emailAccountController = require('../controllers/emailAccountController');
 const moduleLogicRoutes = require('./moduleLogicRoutes');
 const moduleActionRoutes = require('./moduleActionRoutes');
 const emailLogRoutes = require('./emailLogRoutes');
+const emailAiSearchRoutes = require('./emailAiSearchRoutes');
+const aiSettingsRoutes = require('./aiSettingsRoutes');
 
 const router = express.Router();
 
@@ -33,6 +35,7 @@ router.use('/dashboards', verifyToken, dashboardRoutes);
 router.use('/reports', verifyToken, reportRoutes);
 // Module actions decide per action who may run them (admins only by default)
 router.use('/module-actions', verifyToken, moduleActionRoutes);
+router.use('/email-ai-search', verifyToken, emailAiSearchRoutes);
 
 // Admin only
 router.use('/relationships', verifyToken, requireAdmin, relationshipRoutes);
@@ -42,5 +45,6 @@ router.use('/value-lists', verifyToken, requireAdmin, valueListRoutes);
 router.use('/email-accounts', verifyToken, requireAdmin, emailAccountRoutes);
 router.use('/module-logic', verifyToken, requireAdmin, moduleLogicRoutes);
 router.use('/email-logs', verifyToken, requireAdmin, emailLogRoutes);
+router.use('/ai-settings', verifyToken, requireAdmin, aiSettingsRoutes);
 
 module.exports = router;

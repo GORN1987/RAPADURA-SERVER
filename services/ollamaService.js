@@ -1,0 +1,100 @@
+/*
+ * Minimal client of the Ollama HTTP API (https://github.com/ollama/ollama/blob/main/docs/api.md).
+ * The server address and model come from the AI settings (see aiSettingsService).
+ */
+
+class OllamaError extends Error {
+    constructor(message, status = 502) {
+        super(message);
+        this.status = status;
+    }
+}
+
+const DEFAULT_TIMEOUT_MS = 10000;
+// A cold model can take a while to load into memory before answering the first prompt
+const CHAT_TIMEOUT_MS = 180000;
+
+const normalizeUrl = (url) => String(url || '').trim().replace(/\/+$/, '');
+
+const request = async (baseUrl, path, { method = 'GET', body, timeoutMs = DEFAULT_TIMEOUT_MS, signal } = {}) => {
+    const url = normalizeUrl(baseUrl);
+    if (!/^https?:\/\/[^\s/]+/i.test(url)) {
+        throw new OllamaError('Enter the Ollama server address, e.g. http://localhost:11434.', 400);
+    }
+
+    const timeout = AbortSignal.timeout(timeoutMs);
+    const combined = signal ? AbortSignal.any([signal, timeout]) : timeout;
+
+    let res;
+    try {
+        res = await fetch(`${url}${path}`, {
+            method,
+            headers: body ? { 'Content-Type': 'application/json' } : undefined,
+            body: body ? JSON.stringify(body) : undefined,
+            signal: combined
+        });
+    } catch (err) {
+        if (signal?.aborted) throw new OllamaError('Cancelled.', 499);
+        if (err.name === 'TimeoutError') throw new OllamaError(`Ollama at ${url} did not answer in time.`);
+        throw new OllamaError(`Can't reach Ollama at ${url} (${err.cause?.code || err.message}). Check that it is running and the address is right.`);
+    }
+
+    const text = await res.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (e) { data = null; }
+
+    if (!res.ok) {
+        const detail = data?.error || text || res.statusText;
+        throw new OllamaError(`Ollama answered ${res.status}: ${detail}`, res.status === 404 ? 400 : 502);
+    }
+    return data;
+};
+
+// Models installed on the server: [{ name, parameterSize, family, sizeBytes }]
+const listModels = async (baseUrl) => {
+    const data = await request(baseUrl, '/api/tags');
+    return (data?.models || []).map((m) => ({
+        name: m.name,
+        parameterSize: m.details?.parameter_size || '',
+        family: m.details?.family || '',
+        sizeBytes: m.size || 0,
+        capabilities: m.capabilities || []
+    }));
+};
+
+const getVersion = async (baseUrl) => (await request(baseUrl, '/api/version'))?.version || '';
+
+/*
+ * One non-streamed chat turn. `format` is a JSON schema the answer must follow; the parsed object is
+ * returned. Temperature 0 so the same email and query get the same verdict.
+ */
+const chatJson = async (baseUrl, { model, system, prompt, format, signal }) => {
+    const data = await request(baseUrl, '/api/chat', {
+        method: 'POST',
+        timeoutMs: CHAT_TIMEOUT_MS,
+        signal,
+        body: {
+            model,
+            stream: false,
+            format,
+            options: { temperature: 0, num_ctx: 8192 },
+            messages: [
+                { role: 'system', content: system },
+                { role: 'user', content: prompt }
+            ]
+        }
+    });
+    const content = data?.message?.content || '';
+    try {
+        return JSON.parse(content);
+    } catch (e) {
+        // Some models wrap the JSON in prose or code fences
+        const match = /\{[\s\S]*\}/.exec(content);
+        if (match) {
+            try { return JSON.parse(match[0]); } catch (e2) { /* fall through */ }
+        }
+        throw new OllamaError(`The model's answer was not valid JSON: ${content.slice(0, 200)}`);
+    }
+};
+
+module.exports = { OllamaError, listModels, getVersion, chatJson, normalizeUrl };
