@@ -75,4 +75,4 @@ const requireAdmin = (req, res, next) => {
     next();
 };
 
-module.exports = { checkPermission, requireAdmin, hasModulePermission };
+module.exports = { checkPermission, requireAdmin, hasModulePermission, isAdminUser };

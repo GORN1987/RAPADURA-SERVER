@@ -1,4 +1,4 @@
-const { executeQuery } = require('../db');
+const { executeQuery, listForeignKeys } = require('../db');
 const moduleService = require('./moduleService');
 const auditService = require('./auditService');
 const moduleLogicService = require('./moduleLogicService');
@@ -365,11 +365,7 @@ class RelationshipService {
                 throw new Error('Corrupted relationship definition.');
             }
 
-            const constraints = await executeQuery(
-                `SELECT DISTINCT CONSTRAINT_NAME AS name FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
-                 WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME = ? AND COLUMN_NAME = ? AND REFERENCED_TABLE_NAME IS NOT NULL`,
-                [rel.related_table, rel.fk_field]
-            );
+            const constraints = await listForeignKeys({ table: rel.related_table, column: rel.fk_field });
             for (const { name } of constraints) {
                 await executeQuery(`ALTER TABLE \`${rel.related_table}\` DROP FOREIGN KEY \`${name}\`;`);
             }

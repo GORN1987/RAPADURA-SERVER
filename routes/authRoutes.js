@@ -7,6 +7,7 @@ const router = express.Router();
 // Public
 router.post('/login', authController.login);
 router.post('/google-login', authController.googleLogin);
+router.post('/change-password', authController.changePassword);
 router.post('/logout', authController.logout);
 
 // Authenticated

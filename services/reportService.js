@@ -1,4 +1,4 @@
-const { executeQuery } = require('../db');
+const { executeQuery, SQL } = require('../db');
 const teamService = require('./teamService');
 const { hasModulePermission } = require('../middlewares/authorizeModule');
 
@@ -82,7 +82,7 @@ const MEASURE_LABELS = {
     MAX: 'Maximum of'
 };
 
-const GROUP_FORMATS = { GROUP_DAY: '%Y-%m-%d', GROUP_MONTH: '%Y-%m', GROUP_YEAR: '%Y' };
+const GROUP_UNITS = { GROUP_DAY: 'day', GROUP_MONTH: 'month', GROUP_YEAR: 'year' };
 const GROUP_LABELS = { GROUP_DAY: 'day', GROUP_MONTH: 'month', GROUP_YEAR: 'year' };
 
 const humanize = (name) => String(name).replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
@@ -349,14 +349,16 @@ class ReportService {
 
                 if (op.startsWith('GROUP')) {
                     role = 'group';
-                    if (GROUP_FORMATS[op]) {
-                        sqlExpr = `DATE_FORMAT(${expr}, '${GROUP_FORMATS[op]}')`;
+                    if (GROUP_UNITS[op]) {
+                        sqlExpr = SQL.dateGroup(expr, GROUP_UNITS[op]);
                         label = `${baseLabel} (${GROUP_LABELS[op]})`;
                     }
                     groupParts.push(sqlExpr);
                 } else {
                     role = 'measure';
-                    sqlExpr = op === 'COUNT_DISTINCT' ? `COUNT(DISTINCT ${expr})` : `${op}(${expr})`;
+                    if (op === 'COUNT_DISTINCT') sqlExpr = `COUNT(DISTINCT ${expr})`;
+                    else if (op === 'AVG') sqlExpr = SQL.average(expr);
+                    else sqlExpr = `${op}(${expr})`;
                     label = `${MEASURE_LABELS[op]} ${baseLabel}`;
                 }
             }
@@ -495,7 +497,7 @@ class ReportService {
         const text = String(value).trim();
         const isText = field.kind === 'text';
         // Dates compare on the calendar day when the value has no time part
-        const target = field.kind === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(text) ? `DATE(${expr})` : expr;
+        const target = field.kind === 'date' && /^\d{4}-\d{2}-\d{2}$/.test(text) ? SQL.dateOnly(expr) : expr;
 
         switch (operator) {
             case 'equals': return { sql: `${target} = ?`, params: [text] };

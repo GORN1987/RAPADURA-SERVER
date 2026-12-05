@@ -1,4 +1,5 @@
 const { executeQuery } = require('../db');
+const { STANDARD_DASHLETS } = require('../services/standardLayouts');
 
 class DashboardController {
     
@@ -20,18 +21,18 @@ class DashboardController {
             );
             const activeDashboardId = userRows.length > 0 ? userRows[0].active_dashboard_id : null;
 
-            // 3. Auto-create initial "Main Dashboard" if none exist
+            // 3. Auto-create initial "Main Dashboard" (standard dashlets) if none exist
             if (rows.length === 0) {
                 const insertResult = await executeQuery(
                     'INSERT INTO user_dashboards (user_id, title, dashlets_config) VALUES (?, ?, ?)',
-                    [userId, 'Main Dashboard', JSON.stringify([])]
+                    [userId, 'Main Dashboard', JSON.stringify(STANDARD_DASHLETS)]
                 );
 
                 rows = [{
                     id: insertResult.insertId,
                     user_id: userId,
                     title: 'Main Dashboard',
-                    dashlets_config: []
+                    dashlets_config: STANDARD_DASHLETS
                 }];
             }
 

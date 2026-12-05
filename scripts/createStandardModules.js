@@ -1,7 +1,8 @@
 /*
- * Creates the standard CRM modules (Accounts, Contacts, Cases, Documents) with their standard
- * fields, relationships and record layouts, using the same services as the Module Builder and
- * Relationship Manager. Safe to run again: existing modules / relationships / layouts are kept.
+ * Creates the standard CRM modules (Accounts, Contacts, Cases, Documents, Leads, Opportunities,
+ * Quotes) with their standard fields, relationships and record layouts, using the same services as
+ * the Module Builder and Relationship Manager. Safe to run again: existing modules / relationships /
+ * layouts are kept, so running it on an installation that has the older modules only adds the new ones.
  *
  *  - Accounts 1 ── * Cases            (cases.account)
  *  - Accounts 1 ── * Contacts         (contacts.main_account: the contact's main account)
@@ -10,7 +11,13 @@
  *  - Accounts 1 ── * Accounts         (accounts.parent_account)
  *  - Contacts 1 ── * Contacts         (contacts.reports_to)
  *  - Documents * ── * Accounts / Contacts / Cases
- *  - Users    1 ── * Accounts / Contacts / Cases / Documents (assigned_user)
+ *  - Accounts 1 ── * Opportunities    (opportunities.account)
+ *  - Opportunities * ── * Contacts
+ *  - Opportunities 1 ── * Quotes      (quotes.opportunity)
+ *  - Accounts 1 ── * Quotes / Contacts 1 ── * Quotes (quotes.billing_account / billing_contact)
+ *  - Accounts / Contacts / Opportunities 1 ── * Leads (leads.converted_*: what the lead became)
+ *  - Documents * ── * Opportunities / Quotes
+ *  - Users    1 ── * Accounts / Contacts / Cases / Documents / Leads / Opportunities / Quotes (assigned_user)
  *
  * Usage (from the server folder): node scripts/createStandardModules.js
  */
@@ -20,6 +27,7 @@ const { executeQuery } = require('../db');
 const moduleService = require('../services/moduleService');
 const relationshipService = require('../services/relationshipService');
 const { createStandardLists } = require('./createStandardLists');
+const { STANDARD_LAYOUTS } = require('../services/standardLayouts');
 
 const text = (name, extra = {}) => ({ name, type: 'VARCHAR(255)', ...extra });
 const typed = (type) => (name, extra = {}) => ({ name, type, ...extra });
@@ -62,33 +70,7 @@ const MODULES = [
             ...addressFields('billing'),
             ...addressFields('shipping').map((field) => ({ ...field, showInList: false })),
             longText('description', hidden)
-        ],
-        layout: {
-            tabs: [
-                {
-                    title: 'Overview',
-                    columns: [
-                        { width: '50%', fields: ['name', 'account_type', 'industry', 'parent_account', 'assigned_user'] },
-                        { width: '50%', fields: ['website', 'email', 'phone_office', 'phone_alternate', 'phone_fax'] }
-                    ]
-                },
-                {
-                    title: 'Addresses',
-                    columns: [
-                        { width: '50%', fields: addressFieldNames('billing') },
-                        { width: '50%', fields: addressFieldNames('shipping') }
-                    ]
-                },
-                {
-                    title: 'More Information',
-                    columns: [
-                        { width: '50%', fields: ['annual_revenue', 'employees'] },
-                        { width: '50%', fields: ['description'] }
-                    ]
-                }
-            ],
-            listViewColumns: ['name', 'account_type', 'industry', 'billing_city', 'billing_country', 'phone_office']
-        }
+        ]
     },
     {
         tableName: 'contacts',
@@ -109,30 +91,7 @@ const MODULES = [
             bool('do_not_call', hidden),
             bool('email_opt_out', hidden),
             longText('description', hidden)
-        ],
-        layout: {
-            tabs: [
-                {
-                    title: 'Overview',
-                    columns: [
-                        { width: '50%', fields: ['salutation', 'first_name', 'last_name', 'title', 'department', 'main_account'] },
-                        { width: '50%', fields: ['email', 'phone_work', 'phone_mobile', 'reports_to', 'assigned_user'] }
-                    ]
-                },
-                {
-                    title: 'Address',
-                    columns: [{ width: '50%', fields: addressFieldNames('mailing') }]
-                },
-                {
-                    title: 'More Information',
-                    columns: [
-                        { width: '50%', fields: ['birthdate', 'lead_source', 'do_not_call', 'email_opt_out'] },
-                        { width: '50%', fields: ['description'] }
-                    ]
-                }
-            ],
-            listViewColumns: ['first_name', 'last_name', 'title', 'main_account', 'email', 'phone_work']
-        }
+        ]
     },
     {
         tableName: 'cases',
@@ -147,26 +106,7 @@ const MODULES = [
             longText('description', hidden),
             longText('resolution', hidden),
             datetime('closed_at', hidden)
-        ],
-        layout: {
-            tabs: [
-                {
-                    title: 'Overview',
-                    columns: [
-                        { width: '50%', fields: ['subject', 'account', 'case_type', 'origin'] },
-                        { width: '50%', fields: ['status', 'priority', 'assigned_user', 'closed_at'] }
-                    ]
-                },
-                {
-                    title: 'Details',
-                    columns: [
-                        { width: '50%', fields: ['description'] },
-                        { width: '50%', fields: ['resolution'] }
-                    ]
-                }
-            ],
-            listViewColumns: ['subject', 'account', 'status', 'priority', 'case_type']
-        }
+        ]
     },
     {
         tableName: 'documents',
@@ -183,23 +123,75 @@ const MODULES = [
             datetime('publish_date', hidden),
             datetime('expiration_date', hidden),
             longText('description', hidden)
-        ],
-        layout: {
-            tabs: [
-                {
-                    title: 'Overview',
-                    columns: [
-                        { width: '50%', fields: ['name', 'file', 'status', 'revision', 'assigned_user'] },
-                        { width: '50%', fields: ['category', 'subcategory', 'document_type', 'publish_date', 'expiration_date'] }
-                    ]
-                },
-                {
-                    title: 'Details',
-                    columns: [{ width: '100%', fields: ['description'] }]
-                }
-            ],
-            listViewColumns: ['name', 'file', 'status', 'category', 'publish_date']
-        }
+        ]
+    },
+    {
+        tableName: 'leads',
+        displayName: 'Leads',
+        icon: 'Campaign',
+        fields: [
+            text('salutation', hidden),
+            text('first_name'),
+            text('last_name', { isRequired: true }),
+            text('title'),
+            text('department', hidden),
+            text('account_name'),
+            text('status'),
+            text('lead_source'),
+            text('industry', hidden),
+            email('email'),
+            text('phone_work'),
+            text('phone_mobile', hidden),
+            url('website', hidden),
+            decimal('annual_revenue', hidden),
+            int('employees', hidden),
+            ...addressFields('primary'),
+            bool('do_not_call', hidden),
+            bool('email_opt_out', hidden),
+            longText('status_description', hidden),
+            longText('description', hidden),
+            datetime('converted_at', hidden)
+        ]
+    },
+    {
+        tableName: 'opportunities',
+        displayName: 'Opportunities',
+        icon: 'TrendingUp',
+        fields: [
+            text('name', { isRequired: true }),
+            decimal('amount'),
+            datetime('expected_close_date'),
+            text('sales_stage'),
+            int('probability', hidden),
+            text('opportunity_type', hidden),
+            text('lead_source', hidden),
+            text('next_step', hidden),
+            text('loss_reason', hidden),
+            datetime('closed_at', hidden),
+            longText('description', hidden)
+        ]
+    },
+    {
+        tableName: 'quotes',
+        displayName: 'Quotes',
+        icon: 'RequestQuote',
+        fields: [
+            text('name', { isRequired: true }),
+            text('quote_number'),
+            text('stage'),
+            datetime('valid_until'),
+            text('payment_terms', hidden),
+            text('shipping_method', hidden),
+            decimal('subtotal', hidden),
+            decimal('discount', hidden),
+            decimal('tax', hidden),
+            decimal('shipping', hidden),
+            decimal('total'),
+            ...addressFields('billing').map((field) => ({ ...field, showInList: false })),
+            ...addressFields('shipping').map((field) => ({ ...field, showInList: false })),
+            longText('terms_conditions', hidden),
+            longText('description', hidden)
+        ]
     }
 ];
 
@@ -212,7 +204,17 @@ const LINK_FIELDS = [
     { primaryTable: 'users', relatedTable: 'contacts', fieldName: 'assigned_user' },
     { primaryTable: 'accounts', relatedTable: 'cases', fieldName: 'account' },
     { primaryTable: 'users', relatedTable: 'cases', fieldName: 'assigned_user' },
-    { primaryTable: 'users', relatedTable: 'documents', fieldName: 'assigned_user' }
+    { primaryTable: 'users', relatedTable: 'documents', fieldName: 'assigned_user' },
+    { primaryTable: 'users', relatedTable: 'leads', fieldName: 'assigned_user' },
+    { primaryTable: 'accounts', relatedTable: 'leads', fieldName: 'converted_account' },
+    { primaryTable: 'contacts', relatedTable: 'leads', fieldName: 'converted_contact' },
+    { primaryTable: 'opportunities', relatedTable: 'leads', fieldName: 'converted_opportunity' },
+    { primaryTable: 'accounts', relatedTable: 'opportunities', fieldName: 'account' },
+    { primaryTable: 'users', relatedTable: 'opportunities', fieldName: 'assigned_user' },
+    { primaryTable: 'opportunities', relatedTable: 'quotes', fieldName: 'opportunity' },
+    { primaryTable: 'accounts', relatedTable: 'quotes', fieldName: 'billing_account' },
+    { primaryTable: 'contacts', relatedTable: 'quotes', fieldName: 'billing_contact' },
+    { primaryTable: 'users', relatedTable: 'quotes', fieldName: 'assigned_user' }
 ];
 
 const MANY_TO_MANY = [
@@ -220,7 +222,10 @@ const MANY_TO_MANY = [
     { primaryTable: 'cases', relatedTable: 'contacts' },
     { primaryTable: 'documents', relatedTable: 'accounts' },
     { primaryTable: 'documents', relatedTable: 'contacts' },
-    { primaryTable: 'documents', relatedTable: 'cases' }
+    { primaryTable: 'documents', relatedTable: 'cases' },
+    { primaryTable: 'opportunities', relatedTable: 'contacts' },
+    { primaryTable: 'documents', relatedTable: 'opportunities' },
+    { primaryTable: 'documents', relatedTable: 'quotes' }
 ];
 
 const moduleExists = async (tableName) =>
@@ -258,9 +263,9 @@ const run = async () => {
         console.log(`Created many-to-many ${pair.primaryTable} <-> ${pair.relatedTable}.`);
     }
 
-    for (const { tableName, layout } of MODULES) {
+    for (const { tableName } of MODULES) {
         if (await moduleService.getModuleLayout(tableName)) continue;
-        await moduleService.saveModuleLayout(tableName, layout);
+        await moduleService.saveModuleLayout(tableName, STANDARD_LAYOUTS[tableName]);
         console.log(`Saved layout for "${tableName}".`);
     }
 

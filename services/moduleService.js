@@ -1,4 +1,4 @@
-const { executeQuery } = require('../db');
+const { executeQuery, listForeignKeys, dialect } = require('../db');
 const crypto = require('crypto');
 const teamService = require('./teamService');
 const auditService = require('./auditService');
@@ -367,7 +367,7 @@ class ModuleService {
                    is_audited as isAudited, list_id as listId
             FROM registry_module_fields
             WHERE module_table_name = ?
-            ORDER BY LOWER(field_name) IN (?), id
+            ORDER BY CASE WHEN LOWER(field_name) IN (?) THEN 1 ELSE 0 END, id
         `;
         // Out-of-the-box date fields always come after the module's own fields
         const registeredFields = await executeQuery(metadataSql, [tableName, SYSTEM_FIELD_NAMES]);
@@ -592,11 +592,7 @@ class ModuleService {
         if (!modules.length) throw new Error(`Module "${tableName}" does not exist.`);
         if (modules[0].is_system) throw new Error('System modules cannot be deleted.');
 
-        const inboundKeys = await executeQuery(
-            `SELECT DISTINCT TABLE_NAME AS tableName, CONSTRAINT_NAME AS name FROM INFORMATION_SCHEMA.KEY_COLUMN_USAGE
-             WHERE TABLE_SCHEMA = DATABASE() AND REFERENCED_TABLE_NAME = ? AND TABLE_NAME <> ?`,
-            [tableName, tableName]
-        );
+        const inboundKeys = await listForeignKeys({ referencedTable: tableName, excludeTable: tableName });
         for (const { tableName: owner, name } of inboundKeys) {
             await executeQuery(`ALTER TABLE \`${owner}\` DROP FOREIGN KEY \`${name}\`;`);
         }
@@ -642,10 +638,39 @@ class ModuleService {
             throw new Error('The Global team cannot be deleted.');
         }
 
+        if (dialect === 'mssql') await this.releaseLinksTo(tableName, Number(recordId));
         const result = await executeQuery(`DELETE FROM \`${tableName}\` WHERE id = ?;`, [recordId]);
         await teamService.deleteRecordTeams(tableName, Number(recordId));
         await auditService.deleteRecordAudit(tableName, Number(recordId));
         return result;
+    }
+
+    /*
+     * What the foreign keys' ON DELETE actions do in MySQL: clears the link fields pointing at the record
+     * and removes its many-to-many links. SQL Server refuses those actions on cyclic or doubled paths
+     * (e.g. users.reports_to -> users), so its keys may not carry them.
+     */
+    async releaseLinksTo(tableName, recordId) {
+        const linkFields = await executeQuery(
+            `SELECT module_table_name AS ownerTable, field_name AS field FROM registry_module_fields
+             WHERE related_table = ? AND field_type = 'RELATIONSHIP'`,
+            [tableName]
+        );
+        for (const { ownerTable, field } of linkFields) {
+            if (!validateIdentifier(ownerTable) || !validateIdentifier(field)) continue;
+            await executeQuery(`UPDATE \`${ownerTable}\` SET \`${field}\` = NULL WHERE \`${field}\` = ?`, [recordId]);
+        }
+
+        const joinTables = await executeQuery(
+            `SELECT join_table, primary_table, related_table FROM registry_relationships
+             WHERE rel_type = 'many_to_many' AND join_table IS NOT NULL AND (primary_table = ? OR related_table = ?)`,
+            [tableName, tableName]
+        );
+        for (const rel of joinTables) {
+            if (!validateIdentifier(rel.join_table)) continue;
+            if (rel.primary_table === tableName) await executeQuery(`DELETE FROM \`${rel.join_table}\` WHERE lhs_id = ?`, [recordId]);
+            if (rel.related_table === tableName) await executeQuery(`DELETE FROM \`${rel.join_table}\` WHERE rhs_id = ?`, [recordId]);
+        }
     }
 
     // Applies the teams selection of a saved record (records without teams go to Global)

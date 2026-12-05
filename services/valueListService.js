@@ -79,9 +79,9 @@ class ValueListService {
     // Every list with its item count and the module fields using it
     async list() {
         const lists = await executeQuery(
-            `SELECT l.id, l.name, l.description, l.date_modified, COUNT(i.id) AS itemCount
-             FROM \`${LISTS_TABLE}\` l LEFT JOIN \`${ITEMS_TABLE}\` i ON i.list_id = l.id
-             GROUP BY l.id ORDER BY l.name ASC`
+            `SELECT l.id, l.name, l.description, l.date_modified,
+                    (SELECT COUNT(*) FROM \`${ITEMS_TABLE}\` i WHERE i.list_id = l.id) AS itemCount
+             FROM \`${LISTS_TABLE}\` l ORDER BY l.name ASC`
         );
         const usage = await this.getUsage(lists.map((l) => l.id));
         return lists.map((l) => ({ ...l, itemCount: Number(l.itemCount), usedBy: usage.get(l.id) || [] }));

@@ -15,6 +15,7 @@ const valueListRoutes = require('./valueListRoutes');
 const emailAccountRoutes = require('./emailAccountRoutes');
 const emailAccountController = require('../controllers/emailAccountController');
 const moduleLogicRoutes = require('./moduleLogicRoutes');
+const moduleActionRoutes = require('./moduleActionRoutes');
 const emailLogRoutes = require('./emailLogRoutes');
 
 const router = express.Router();
@@ -30,6 +31,8 @@ router.use('/modules', verifyToken, moduleRoutes);
 router.use('/teams', verifyToken, teamRoutes);
 router.use('/dashboards', verifyToken, dashboardRoutes);
 router.use('/reports', verifyToken, reportRoutes);
+// Module actions decide per action who may run them (admins only by default)
+router.use('/module-actions', verifyToken, moduleActionRoutes);
 
 // Admin only
 router.use('/relationships', verifyToken, requireAdmin, relationshipRoutes);

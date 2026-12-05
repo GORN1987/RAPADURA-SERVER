@@ -179,11 +179,12 @@ const handleLogin = async (req, res) => {
 
     try {
         const session = username && password ? await authController.authenticate(username, password) : null;
-        if (!session) {
+        if (!session?.claims) {
             const client = await clientsStore.getClient(clientId);
-            return res.status(401).type('html').send(renderLoginPage({
-                requestId, clientName: client?.client_name, username, error: 'Invalid username or password.'
-            }));
+            const error = session?.passwordChangeRequired
+                ? 'Your password is temporary: sign in to Rapadura CRM first to choose a new one.'
+                : 'Invalid username or password.';
+            return res.status(401).type('html').send(renderLoginPage({ requestId, clientName: client?.client_name, username, error }));
         }
 
         const code = randomToken();

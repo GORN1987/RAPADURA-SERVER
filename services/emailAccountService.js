@@ -268,7 +268,7 @@ class EmailAccountService {
     async setDefault(id) {
         const row = await this.getRow(id);
         await executeQuery(
-            `UPDATE \`${ACCOUNTS_TABLE}\` SET is_default = (id = ?) WHERE direction = ?`,
+            `UPDATE \`${ACCOUNTS_TABLE}\` SET is_default = CASE WHEN id = ? THEN 1 ELSE 0 END WHERE direction = ?`,
             [row.id, row.direction]
         );
     }

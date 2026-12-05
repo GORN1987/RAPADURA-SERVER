@@ -75,6 +75,33 @@ const LISTS = {
         ['contract', 'Contract'], ['agreement', 'Agreement'], ['nda', 'NDA'], ['proposal', 'Proposal'],
         ['quote', 'Quote'], ['invoice', 'Invoice'], ['report', 'Report'], ['presentation', 'Presentation'],
         ['specification', 'Specification'], ['manual', 'Manual'], ['policy', 'Policy'], ['other', 'Other']
+    ],
+    'Lead Status': [
+        ['new', 'New'], ['assigned', 'Assigned'], ['in_process', 'In Process'], ['qualified', 'Qualified'],
+        ['converted', 'Converted'], ['recycled', 'Recycled'], ['unqualified', 'Unqualified'], ['dead', 'Dead']
+    ],
+    'Sales Stage': [
+        ['prospecting', 'Prospecting'], ['qualification', 'Qualification'], ['needs_analysis', 'Needs Analysis'],
+        ['value_proposition', 'Value Proposition'], ['decision_makers', 'Id. Decision Makers'],
+        ['perception_analysis', 'Perception Analysis'], ['proposal', 'Proposal / Price Quote'],
+        ['negotiation', 'Negotiation / Review'], ['closed_won', 'Closed Won'], ['closed_lost', 'Closed Lost']
+    ],
+    'Opportunity Type': [
+        ['new_business', 'New Business'], ['existing_business', 'Existing Business'], ['renewal', 'Renewal'],
+        ['upsell', 'Upsell'], ['cross_sell', 'Cross-sell']
+    ],
+    'Quote Stage': [
+        ['draft', 'Draft'], ['negotiation', 'Negotiation'], ['delivered', 'Delivered'], ['on_hold', 'On Hold'],
+        ['confirmed', 'Confirmed'], ['closed_accepted', 'Closed Accepted'], ['closed_lost', 'Closed Lost'],
+        ['closed_dead', 'Closed Dead']
+    ],
+    'Payment Terms': [
+        ['due_on_receipt', 'Due on Receipt'], ['net_15', 'Net 15'], ['net_30', 'Net 30'], ['net_45', 'Net 45'],
+        ['net_60', 'Net 60'], ['net_90', 'Net 90'], ['prepaid', 'Prepaid'], ['other', 'Other']
+    ],
+    'Shipping Method': [
+        ['standard', 'Standard'], ['express', 'Express'], ['overnight', 'Overnight'], ['pickup', 'Customer Pickup'],
+        ['freight', 'Freight'], ['digital', 'Digital Delivery'], ['other', 'Other']
     ]
 };
 
@@ -91,7 +118,17 @@ const LIST_FIELDS = [
     ['documents', 'status', 'Document Status'],
     ['documents', 'category', 'Document Category'],
     ['documents', 'subcategory', 'Document Subcategory'],
-    ['documents', 'document_type', 'Document Type']
+    ['documents', 'document_type', 'Document Type'],
+    ['leads', 'salutation', 'Salutation'],
+    ['leads', 'status', 'Lead Status'],
+    ['leads', 'lead_source', 'Lead Source'],
+    ['leads', 'industry', 'Industry'],
+    ['opportunities', 'sales_stage', 'Sales Stage'],
+    ['opportunities', 'opportunity_type', 'Opportunity Type'],
+    ['opportunities', 'lead_source', 'Lead Source'],
+    ['quotes', 'stage', 'Quote Stage'],
+    ['quotes', 'payment_terms', 'Payment Terms'],
+    ['quotes', 'shipping_method', 'Shipping Method']
 ];
 
 const ensureList = async (name) => {

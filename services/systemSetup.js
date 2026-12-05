@@ -12,6 +12,8 @@ const moduleLogicService = require('./moduleLogicService');
 const emailLogService = require('./emailLogService');
 const mcpOAuth = require('../mcp/oauthProvider');
 const { SYSTEM_FIELDS } = require('./systemFields');
+const { ensureCoreTables } = require('./coreSchema');
+const { STANDARD_LAYOUTS } = require('./standardLayouts');
 
 /*
  * Idempotent setup of the system modules, run on every server start:
@@ -77,6 +79,10 @@ const ensureUsersModule = async () => {
     // Display preference set from the user's profile (Preferences tab); not a form field
     await addColumnIfMissing('users', 'theme_mode', `VARCHAR(10) NULL DEFAULT 'dark'`);
 
+    // Set while the user signs in with a temporary password (the root admin's first one): the next
+    // sign-in asks for a new password; not a form field
+    await addColumnIfMissing('users', 'must_change_password', 'TINYINT(1) NOT NULL DEFAULT 0');
+
     // Users can have several addresses, the first one being their primary address (see emailAddresses)
     await addColumnIfMissing('users', 'email', 'VARCHAR(255) NULL');
     await registerSystemModule('users', 'User Accounts', [['email', 'EMAIL', false]]);
@@ -90,6 +96,11 @@ const ensureUsersModule = async () => {
         ? reportsTo[0].id
         : await relationshipService.createRelationship({ type: 'one_to_many', primaryTable: 'users', relatedTable: 'users', fieldName: 'reports_to' });
     await executeQuery('UPDATE registry_relationships SET is_system = 1 WHERE id = ?', [relId]);
+
+    // Standard record layout (Permission Matrix / Preferences tabs) until an admin saves another one
+    if (!(await moduleService.getModuleLayout('users'))) {
+        await moduleService.saveModuleLayout('users', STANDARD_LAYOUTS.users);
+    }
 };
 
 const ensureTeamsModule = async () => {
@@ -232,6 +243,7 @@ const ensureStandardDateFields = async () => {
 };
 
 const runSystemSetup = async () => {
+    await ensureCoreTables();
     await addColumnIfMissing('registry_modules', 'is_system', 'TINYINT(1) NOT NULL DEFAULT 0');
     await addColumnIfMissing('registry_modules', 'icon', 'VARCHAR(50) NULL');
     await relationshipService.syncFieldRelationships(); // creates registry_relationships if needed

@@ -1,8 +1,9 @@
 const { OAuth2Client } = require('google-auth-library');
 const jwt = require('jsonwebtoken');
 const crypto = require('crypto');
-const { executeQuery } = require('../db');
+const { executeQuery, SQL } = require('../db');
 const teamService = require('../services/teamService');
+const moduleService = require('../services/moduleService');
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your_super_secret_session_key';
 const client = new OAuth2Client(process.env.GOOGLE_CLIENT_ID);
@@ -85,30 +86,73 @@ class AuthController {
         };
     }
 
-    // The JWT claims of the System Admin login (ADMIN_USER / ADMIN_PASS, no user record)
+    // The JWT claims of the old System Admin login (ADMIN_USER / ADMIN_PASS, no user record). Only MCP
+    // refresh tokens issued before the root admin got a user record still use it.
     systemAdminClaims() {
         return { username: process.env.ADMIN_USER, is_admin: true, permissions: ['*:*'] };
     }
 
+    // Root admin: the user whose user name is ADMIN_USER
+    rootAdminName() {
+        return String(process.env.ADMIN_USER || '').trim();
+    }
+
+    generateTemporaryPassword() {
+        // 12 characters, no look-alike ones (0/O, 1/l/I)
+        const alphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+        return Array.from(crypto.randomBytes(12), (byte) => alphabet[byte % alphabet.length]).join('');
+    }
+
     /**
-     * Checks a username (or email) and password sign-in.
-     * Returns { claims, user } (JWT claims and the profile sent to the client), or null when the credentials are wrong.
+     * First sign-in of the root admin: when no user named ADMIN_USER exists yet and the credentials match
+     * ADMIN_USER / ADMIN_PASS (app settings), creates that user as an admin with a temporary password.
+     * Returns the temporary password, or null when this isn't such a sign-in.
      */
-    async authenticate(username, password) {
-        if (process.env.ADMIN_USER && username === process.env.ADMIN_USER && password === process.env.ADMIN_PASS) {
-            const claims = this.systemAdminClaims();
-            return { claims, user: { display_name: 'System Admin', email: username, is_admin: true, permissions: claims.permissions } };
+    async createRootAdminIfMissing(username, password) {
+        const rootName = this.rootAdminName();
+        if (!rootName || !process.env.ADMIN_PASS) return null;
+        if (String(username).trim() !== rootName || password !== process.env.ADMIN_PASS) return null;
+
+        if ((await executeQuery('SELECT id FROM users WHERE user_name = ?', [rootName])).length) return null;
+
+        const temporaryPassword = this.generateTemporaryPassword();
+
+        // A user registered with that email address (e.g. through Google sign-in) becomes the root admin
+        const sameEmail = await executeQuery('SELECT id FROM users WHERE email = ? ORDER BY id', [rootName]);
+        if (sameEmail.length) {
+            await executeQuery(
+                'UPDATE users SET user_name = ?, password = ?, is_admin = 1, must_change_password = 1 WHERE id = ?',
+                [rootName, moduleService.encrypt(temporaryPassword), sameEmail[0].id]
+            );
+            console.log(`User ${sameEmail[0].id} (${rootName}) made the root admin, with a temporary password`);
+            return temporaryPassword;
         }
 
+        const result = await executeQuery(
+            `INSERT INTO users (user_name, display_name, email, password, is_admin, must_change_password)
+             VALUES (?, ?, ?, ?, 1, 1)`,
+            [rootName, 'Root Admin', rootName.includes('@') ? rootName : null, moduleService.encrypt(temporaryPassword)]
+        );
+        await teamService.addUserToGlobalTeam(result.insertId);
+        console.log(`Root admin user "${rootName}" created (id ${result.insertId}) with a temporary password`);
+        return temporaryPassword;
+    }
+
+    /**
+     * Checks a username (or email) and password sign-in against the users table: only registered users
+     * can sign in. Returns { claims, user } (JWT claims and the profile sent to the client),
+     * { passwordChangeRequired: true, user } when the password is temporary, or null when the credentials are wrong.
+     */
+    async authenticate(username, password) {
         // Several users may list the same address among their emails: exact user name first, then
         // exact email, then email lists; the first of them whose password matches signs in
         const userQuery = `
-            SELECT id, email, display_name, password, profile_picture, is_admin, theme_mode
+            SELECT id, email, display_name, password, profile_picture, is_admin, theme_mode, must_change_password
             FROM users
             WHERE user_name = ?
             OR email = ?
-            OR FIND_IN_SET(?, REPLACE(email, ', ', ',')) > 0
-            ORDER BY user_name = ? DESC, email = ? DESC, id`;
+            OR ${SQL.inList('?', 'email')}
+            ORDER BY CASE WHEN user_name = ? THEN 1 ELSE 0 END DESC, CASE WHEN email = ? THEN 1 ELSE 0 END DESC, id`;
 
         const cleanIdentifier = String(username).trim();
         const userRows = await executeQuery(userQuery, Array(5).fill(cleanIdentifier));
@@ -118,7 +162,9 @@ class AuthController {
         });
         if (!userRow) return null;
 
-        const { password: storedPassword, ...dbUser } = userRow;
+        const { password: storedPassword, must_change_password: mustChangePassword, ...dbUser } = userRow;
+        if (mustChangePassword) return { passwordChangeRequired: true, user: { id: dbUser.id } };
+
         const permissions = await this.getUserPermissions(dbUser.id);
         return { claims: this.buildClaims(dbUser, permissions), user: { ...dbUser, permissions } };
     }
@@ -130,6 +176,20 @@ class AuthController {
         return this.buildClaims(rows[0], await this.getUserPermissions(userId));
     }
 
+    // Signs the session token, sets the cookie and sends the signed-in user
+    sendSession(res, session, message) {
+        const sessionToken = jwt.sign(session.claims, JWT_SECRET, { expiresIn: '24h' });
+
+        res.cookie('auth_token', sessionToken, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === 'production',
+            sameSite: 'lax',
+            maxAge: 24 * 60 * 60 * 1000
+        });
+
+        return res.status(200).json({ success: true, message, token: sessionToken, user: session.user });
+    }
+
     login = async (req, res) => {
         const { username = req.body.email, password } = req.body;
 
@@ -138,33 +198,67 @@ class AuthController {
         }
 
         try {
+            const temporaryPassword = await this.createRootAdminIfMissing(username, password);
+            if (temporaryPassword) {
+                return res.status(201).json({
+                    success: false,
+                    rootAdminCreated: true,
+                    temporaryPassword,
+                    message: 'The root admin account was created. Sign in with this temporary password, then choose your own.'
+                });
+            }
+
             const session = await this.authenticate(username, password);
             if (!session) {
                 return res.status(401).json({ success: false, message: 'Invalid username or password.' });
             }
+            if (session.passwordChangeRequired) {
+                return res.status(403).json({
+                    success: false,
+                    passwordChangeRequired: true,
+                    message: 'Your password is temporary. Choose a new password to continue.'
+                });
+            }
 
-            // The System Admin login (no user record) gets shorter sessions
-            const isSystemAdmin = !session.claims.id;
-            const hours = isSystemAdmin ? 2 : 24;
-            const sessionToken = jwt.sign(session.claims, JWT_SECRET, { expiresIn: `${hours}h` });
-
-            res.cookie('auth_token', sessionToken, {
-                httpOnly: true,
-                secure: process.env.NODE_ENV === 'production',
-                sameSite: 'lax',
-                maxAge: hours * 60 * 60 * 1000
-            });
-
-            return res.status(200).json({
-                success: true,
-                message: isSystemAdmin ? 'Authenticated successfully as System Admin' : 'Authenticated successfully',
-                token: sessionToken,
-                user: session.user
-            });
+            return this.sendSession(res, session, 'Authenticated successfully');
 
         } catch (error) {
             console.error('Database Sign-In Routing Error:', error);
             return res.status(500).json({ success: false, message: 'Internal validation operational exception.' });
+        }
+    };
+
+    // POST /auth/change-password { username, password, newPassword } — replaces the current (e.g. temporary)
+    // password and signs the user in
+    changePassword = async (req, res) => {
+        const { username = req.body.email, password, newPassword } = req.body || {};
+
+        if (!username || !password || !newPassword) {
+            return res.status(400).json({ success: false, message: 'Username, current password and new password are required.' });
+        }
+        if (String(newPassword).length < 8) {
+            return res.status(400).json({ success: false, message: 'The new password must have at least 8 characters.' });
+        }
+        if (newPassword === password) {
+            return res.status(400).json({ success: false, message: 'The new password must be different from the current one.' });
+        }
+
+        try {
+            const current = await this.authenticate(username, password);
+            if (!current) {
+                return res.status(401).json({ success: false, message: 'Invalid username or password.' });
+            }
+
+            await executeQuery(
+                'UPDATE users SET password = ?, must_change_password = 0 WHERE id = ?',
+                [moduleService.encrypt(newPassword), current.user.id]
+            );
+
+            const session = await this.authenticate(username, newPassword);
+            return this.sendSession(res, session, 'Password changed');
+        } catch (error) {
+            console.error('Password change failure:', error);
+            return res.status(500).json({ success: false, message: 'Failed to change the password.' });
         }
     };
 
@@ -228,6 +322,8 @@ class AuthController {
         return res.status(200).json({ success: true, message: 'Logged out cleanly.' });
     }
 
+    // Google sign-in: only registered users can sign in. The Google account is matched to a user by its
+    // Google ID (linked at an earlier sign-in) or by email address (primary email first, then email lists).
     googleLogin = async (req, res) => {
         const { token } = req.body;
 
@@ -235,66 +331,67 @@ class AuthController {
             return res.status(400).json({ success: false, message: 'Google Token ID is required.' });
         }
 
+        let payload;
         try {
             const ticket = await client.verifyIdToken({
                 idToken: token,
                 audience: process.env.GOOGLE_CLIENT_ID,
             });
-
-            const payload = ticket.getPayload();
-            const { sub: googleId, email, name, picture } = payload;
-
-            const query = `
-                INSERT INTO users (google_id, email, display_name, profile_picture)
-                VALUES (?, ?, ?, ?)
-                ON DUPLICATE KEY UPDATE
-                    display_name = VALUES(display_name),
-                    profile_picture = VALUES(profile_picture)
-            `;
-
-            await executeQuery(query, [googleId, email, name, picture]);
-
-            const userQuery = `SELECT id, google_id, email, display_name, profile_picture, is_admin, theme_mode FROM users WHERE google_id = ?`;
-            const userRows = await executeQuery(userQuery, [googleId]);
-            const dbUser = userRows[0];
-
-            // New accounts start in the Global team (no-op for existing members)
-            await teamService.addUserToGlobalTeam(dbUser.id);
-
-            // Fetch user permissions
-            const permissions = await this.getUserPermissions(dbUser.id);
-
-            const sessionToken = jwt.sign(
-                { 
-                    id: dbUser.id, 
-                    email: dbUser.email, 
-                    name: dbUser.display_name,
-                    is_admin: Boolean(dbUser.is_admin),
-                    permissions
-                },
-                JWT_SECRET,
-                { expiresIn: '24h' }
-            );
-
-            res.cookie('auth_token', sessionToken, {
-                httpOnly: true,
-                secure: process.env.NODE_ENV === 'production',
-                sameSite: 'lax',
-                maxAge: 24 * 60 * 60 * 1000
-            });
-
-            dbUser.permissions = permissions; // Attach to user response payload
-
-            return res.status(200).json({
-                success: true,
-                message: 'Google login successful',
-                token: sessionToken,
-                user: dbUser
-            });
-
+            payload = ticket.getPayload();
         } catch (error) {
             console.error('Google SSO Error:', error);
             return res.status(401).json({ success: false, message: 'Invalid Google signature validation payload.' });
+        }
+
+        try {
+            const {
+                sub: googleId, email, email_verified: emailVerified, picture, name, given_name: givenName, family_name: familyName
+            } = payload;
+            const cleanEmail = String(email || '').trim();
+
+            // Email matching only trusts addresses Google has verified
+            const matchEmail = Boolean(emailVerified && cleanEmail);
+            const userQuery = `
+                SELECT id, google_id, email, display_name, profile_picture, is_admin, theme_mode
+                FROM users
+                WHERE google_id = ?
+                ${matchEmail ? `OR email = ? OR ${SQL.inList('?', 'email')}` : ''}
+                ORDER BY CASE WHEN google_id = ? THEN 1 ELSE 0 END DESC, CASE WHEN email = ? THEN 1 ELSE 0 END DESC, id`;
+            const userRows = await executeQuery(
+                userQuery,
+                matchEmail ? [googleId, cleanEmail, cleanEmail, googleId, cleanEmail] : [googleId, googleId, cleanEmail]
+            );
+            const dbUser = userRows[0];
+
+            if (!dbUser) {
+                return res.status(403).json({
+                    success: false,
+                    message: `No user is registered with ${cleanEmail || 'this Google account'}. Ask an administrator to add you.`
+                });
+            }
+
+            // Link the Google account and keep its photo up to date. Names still empty (e.g. users created
+            // by an invitation, which only know the email address) are filled from the Google profile.
+            const fillIfEmpty = (column) => `${column} = CASE WHEN ${column} IS NULL OR ${column} = '' THEN ? ELSE ${column} END`;
+            await executeQuery(
+                `UPDATE users SET google_id = ?, profile_picture = ?, ${fillIfEmpty('display_name')}, ${fillIfEmpty('first_name')}, ${fillIfEmpty('last_name')} WHERE id = ?`,
+                [googleId, picture || dbUser.profile_picture || null, name || null, givenName || null, familyName || null, dbUser.id]
+            );
+            const { google_id: storedGoogleId, ...user } = {
+                ...dbUser,
+                display_name: dbUser.display_name || name || null,
+                profile_picture: picture || dbUser.profile_picture
+            };
+
+            const permissions = await this.getUserPermissions(user.id);
+            return this.sendSession(
+                res,
+                { claims: this.buildClaims(user, permissions), user: { ...user, permissions } },
+                'Google login successful'
+            );
+        } catch (error) {
+            console.error('Google SSO user lookup failure:', error);
+            return res.status(500).json({ success: false, message: 'Google sign-in failed.' });
         }
     };
 }
