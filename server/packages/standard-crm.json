@@ -1,0 +1,2589 @@
+{
+  "name": "standard-crm",
+  "version": "1.0.0",
+  "description": "Standard CRM modules",
+  "exportedAt": "2026-12-06T10:57:41.170Z",
+  "requires": [
+    "users"
+  ],
+  "valueLists": [
+    {
+      "name": "Account Type",
+      "description": null,
+      "items": [
+        {
+          "key": "customer",
+          "label": "Customer"
+        },
+        {
+          "key": "prospect",
+          "label": "Prospect"
+        },
+        {
+          "key": "partner",
+          "label": "Partner"
+        },
+        {
+          "key": "reseller",
+          "label": "Reseller"
+        },
+        {
+          "key": "integrator",
+          "label": "Integrator"
+        },
+        {
+          "key": "competitor",
+          "label": "Competitor"
+        },
+        {
+          "key": "investor",
+          "label": "Investor"
+        },
+        {
+          "key": "analyst",
+          "label": "Analyst"
+        },
+        {
+          "key": "press",
+          "label": "Press"
+        },
+        {
+          "key": "other",
+          "label": "Other"
+        }
+      ]
+    },
+    {
+      "name": "Case Origin",
+      "description": null,
+      "items": [
+        {
+          "key": "email",
+          "label": "Email"
+        },
+        {
+          "key": "phone",
+          "label": "Phone"
+        },
+        {
+          "key": "web",
+          "label": "Web Form"
+        },
+        {
+          "key": "chat",
+          "label": "Chat"
+        },
+        {
+          "key": "social_media",
+          "label": "Social Media"
+        },
+        {
+          "key": "in_person",
+          "label": "In Person"
+        },
+        {
+          "key": "other",
+          "label": "Other"
+        }
+      ]
+    },
+    {
+      "name": "Case Priority",
+      "description": null,
+      "items": [
+        {
+          "key": "urgent",
+          "label": "Urgent"
+        },
+        {
+          "key": "high",
+          "label": "High"
+        },
+        {
+          "key": "medium",
+          "label": "Medium"
+        },
+        {
+          "key": "low",
+          "label": "Low"
+        }
+      ]
+    },
+    {
+      "name": "Case Status",
+      "description": null,
+      "items": [
+        {
+          "key": "new",
+          "label": "New"
+        },
+        {
+          "key": "assigned",
+          "label": "Assigned"
+        },
+        {
+          "key": "in_progress",
+          "label": "In Progress"
+        },
+        {
+          "key": "pending_input",
+          "label": "Pending Input"
+        },
+        {
+          "key": "resolved",
+          "label": "Resolved"
+        },
+        {
+          "key": "closed",
+          "label": "Closed"
+        },
+        {
+          "key": "rejected",
+          "label": "Rejected"
+        },
+        {
+          "key": "duplicate",
+          "label": "Duplicate"
+        }
+      ]
+    },
+    {
+      "name": "Case Type",
+      "description": null,
+      "items": [
+        {
+          "key": "question",
+          "label": "Question"
+        },
+        {
+          "key": "incident",
+          "label": "Incident"
+        },
+        {
+          "key": "problem",
+          "label": "Problem"
+        },
+        {
+          "key": "feature_request",
+          "label": "Feature Request"
+        },
+        {
+          "key": "billing",
+          "label": "Billing"
+        },
+        {
+          "key": "administration",
+          "label": "Administration"
+        },
+        {
+          "key": "other",
+          "label": "Other"
+        }
+      ]
+    },
+    {
+      "name": "Document Category",
+      "description": null,
+      "items": [
+        {
+          "key": "marketing",
+          "label": "Marketing"
+        },
+        {
+          "key": "sales",
+          "label": "Sales"
+        },
+        {
+          "key": "legal",
+          "label": "Legal"
+        },
+        {
+          "key": "finance",
+          "label": "Finance"
+        },
+        {
+          "key": "human_resources",
+          "label": "Human Resources"
+        },
+        {
+          "key": "technical",
+          "label": "Technical"
+        },
+        {
+          "key": "product",
+          "label": "Product"
+        },
+        {
+          "key": "knowledge_base",
+          "label": "Knowledge Base"
+        },
+        {
+          "key": "other",
+          "label": "Other"
+        }
+      ]
+    },
+    {
+      "name": "Document Status",
+      "description": null,
+      "items": [
+        {
+          "key": "draft",
+          "label": "Draft"
+        },
+        {
+          "key": "under_review",
+          "label": "Under Review"
+        },
+        {
+          "key": "pending_approval",
+          "label": "Pending Approval"
+        },
+        {
+          "key": "approved",
+          "label": "Approved"
+        },
+        {
+          "key": "active",
+          "label": "Active"
+        },
+        {
+          "key": "expired",
+          "label": "Expired"
+        },
+        {
+          "key": "archived",
+          "label": "Archived"
+        }
+      ]
+    },
+    {
+      "name": "Document Subcategory",
+      "description": null,
+      "items": [
+        {
+          "key": "brochure",
+          "label": "Brochure"
+        },
+        {
+          "key": "collateral",
+          "label": "Marketing Collateral"
+        },
+        {
+          "key": "faq",
+          "label": "FAQ"
+        },
+        {
+          "key": "guide",
+          "label": "Guide"
+        },
+        {
+          "key": "policy",
+          "label": "Policy"
+        },
+        {
+          "key": "procedure",
+          "label": "Procedure"
+        },
+        {
+          "key": "proposal",
+          "label": "Proposal"
+        },
+        {
+          "key": "contract",
+          "label": "Contract"
+        },
+        {
+          "key": "invoice",
+          "label": "Invoice"
+        },
+        {
+          "key": "report",
+          "label": "Report"
+        },
+        {
+          "key": "template",
+          "label": "Template"
+        },
+        {
+          "key": "other",
+          "label": "Other"
+        }
+      ]
+    },
+    {
+      "name": "Document Type",
+      "description": null,
+      "items": [
+        {
+          "key": "contract",
+          "label": "Contract"
+        },
+        {
+          "key": "agreement",
+          "label": "Agreement"
+        },
+        {
+          "key": "nda",
+          "label": "NDA"
+        },
+        {
+          "key": "proposal",
+          "label": "Proposal"
+        },
+        {
+          "key": "quote",
+          "label": "Quote"
+        },
+        {
+          "key": "invoice",
+          "label": "Invoice"
+        },
+        {
+          "key": "report",
+          "label": "Report"
+        },
+        {
+          "key": "presentation",
+          "label": "Presentation"
+        },
+        {
+          "key": "specification",
+          "label": "Specification"
+        },
+        {
+          "key": "manual",
+          "label": "Manual"
+        },
+        {
+          "key": "policy",
+          "label": "Policy"
+        },
+        {
+          "key": "other",
+          "label": "Other"
+        }
+      ]
+    },
+    {
+      "name": "Industry",
+      "description": null,
+      "items": [
+        {
+          "key": "agriculture",
+          "label": "Agriculture"
+        },
+        {
+          "key": "apparel",
+          "label": "Apparel"
+        },
+        {
+          "key": "automotive",
+          "label": "Automotive"
+        },
+        {
+          "key": "banking",
+          "label": "Banking"
+        },
+        {
+          "key": "biotechnology",
+          "label": "Biotechnology"
+        },
+        {
+          "key": "chemicals",
+          "label": "Chemicals"
+        },
+        {
+          "key": "construction",
+          "label": "Construction"
+        },
+        {
+          "key": "consulting",
+          "label": "Consulting"
+        },
+        {
+          "key": "education",
+          "label": "Education"
+        },
+        {
+          "key": "electronics",
+          "label": "Electronics"
+        },
+        {
+          "key": "energy",
+          "label": "Energy"
+        },
+        {
+          "key": "engineering",
+          "label": "Engineering"
+        },
+        {
+          "key": "entertainment",
+          "label": "Entertainment"
+        },
+        {
+          "key": "environmental",
+          "label": "Environmental"
+        },
+        {
+          "key": "finance",
+          "label": "Finance"
+        },
+        {
+          "key": "food_beverage",
+          "label": "Food & Beverage"
+        },
+        {
+          "key": "government",
+          "label": "Government"
+        },
+        {
+          "key": "healthcare",
+          "label": "Healthcare"
+        },
+        {
+          "key": "hospitality",
+          "label": "Hospitality"
+        },
+        {
+          "key": "insurance",
+          "label": "Insurance"
+        },
+        {
+          "key": "legal",
+          "label": "Legal"
+        },
+        {
+          "key": "manufacturing",
+          "label": "Manufacturing"
+        },
+        {
+          "key": "media",
+          "label": "Media"
+        },
+        {
+          "key": "not_for_profit",
+          "label": "Not For Profit"
+        },
+        {
+          "key": "real_estate",
+          "label": "Real Estate"
+        },
+        {
+          "key": "retail",
+          "label": "Retail"
+        },
+        {
+          "key": "technology",
+          "label": "Technology"
+        },
+        {
+          "key": "telecommunications",
+          "label": "Telecommunications"
+        },
+        {
+          "key": "transportation",
+          "label": "Transportation & Logistics"
+        },
+        {
+          "key": "utilities",
+          "label": "Utilities"
+        },
+        {
+          "key": "other",
+          "label": "Other"
+        }
+      ]
+    },
+    {
+      "name": "Lead Source",
+      "description": null,
+      "items": [
+        {
+          "key": "cold_call",
+          "label": "Cold Call"
+        },
+        {
+          "key": "existing_customer",
+          "label": "Existing Customer"
+        },
+        {
+          "key": "self_generated",
+          "label": "Self Generated"
+        },
+        {
+          "key": "employee",
+          "label": "Employee"
+        },
+        {
+          "key": "partner",
+          "label": "Partner"
+        },
+        {
+          "key": "public_relations",
+          "label": "Public Relations"
+        },
+        {
+          "key": "direct_mail",
+          "label": "Direct Mail"
+        },
+        {
+          "key": "email",
+          "label": "Email"
+        },
+        {
+          "key": "campaign",
+          "label": "Campaign"
+        },
+        {
+          "key": "conference",
+          "label": "Conference"
+        },
+        {
+          "key": "trade_show",
+          "label": "Trade Show"
+        },
+        {
+          "key": "web_site",
+          "label": "Web Site"
+        },
+        {
+          "key": "social_media",
+          "label": "Social Media"
+        },
+        {
+          "key": "word_of_mouth",
+          "label": "Word of Mouth"
+        },
+        {
+          "key": "other",
+          "label": "Other"
+        }
+      ]
+    },
+    {
+      "name": "Lead Status",
+      "description": null,
+      "items": [
+        {
+          "key": "new",
+          "label": "New"
+        },
+        {
+          "key": "assigned",
+          "label": "Assigned"
+        },
+        {
+          "key": "in_process",
+          "label": "In Process"
+        },
+        {
+          "key": "qualified",
+          "label": "Qualified"
+        },
+        {
+          "key": "converted",
+          "label": "Converted"
+        },
+        {
+          "key": "recycled",
+          "label": "Recycled"
+        },
+        {
+          "key": "unqualified",
+          "label": "Unqualified"
+        },
+        {
+          "key": "dead",
+          "label": "Dead"
+        }
+      ]
+    },
+    {
+      "name": "Opportunity Type",
+      "description": null,
+      "items": [
+        {
+          "key": "new_business",
+          "label": "New Business"
+        },
+        {
+          "key": "existing_business",
+          "label": "Existing Business"
+        },
+        {
+          "key": "renewal",
+          "label": "Renewal"
+        },
+        {
+          "key": "upsell",
+          "label": "Upsell"
+        },
+        {
+          "key": "cross_sell",
+          "label": "Cross-sell"
+        }
+      ]
+    },
+    {
+      "name": "Payment Terms",
+      "description": null,
+      "items": [
+        {
+          "key": "due_on_receipt",
+          "label": "Due on Receipt"
+        },
+        {
+          "key": "net_15",
+          "label": "Net 15"
+        },
+        {
+          "key": "net_30",
+          "label": "Net 30"
+        },
+        {
+          "key": "net_45",
+          "label": "Net 45"
+        },
+        {
+          "key": "net_60",
+          "label": "Net 60"
+        },
+        {
+          "key": "net_90",
+          "label": "Net 90"
+        },
+        {
+          "key": "prepaid",
+          "label": "Prepaid"
+        },
+        {
+          "key": "other",
+          "label": "Other"
+        }
+      ]
+    },
+    {
+      "name": "Quote Stage",
+      "description": null,
+      "items": [
+        {
+          "key": "draft",
+          "label": "Draft"
+        },
+        {
+          "key": "negotiation",
+          "label": "Negotiation"
+        },
+        {
+          "key": "delivered",
+          "label": "Delivered"
+        },
+        {
+          "key": "on_hold",
+          "label": "On Hold"
+        },
+        {
+          "key": "confirmed",
+          "label": "Confirmed"
+        },
+        {
+          "key": "closed_accepted",
+          "label": "Closed Accepted"
+        },
+        {
+          "key": "closed_lost",
+          "label": "Closed Lost"
+        },
+        {
+          "key": "closed_dead",
+          "label": "Closed Dead"
+        }
+      ]
+    },
+    {
+      "name": "Sales Stage",
+      "description": null,
+      "items": [
+        {
+          "key": "prospecting",
+          "label": "Prospecting"
+        },
+        {
+          "key": "qualification",
+          "label": "Qualification"
+        },
+        {
+          "key": "needs_analysis",
+          "label": "Needs Analysis"
+        },
+        {
+          "key": "value_proposition",
+          "label": "Value Proposition"
+        },
+        {
+          "key": "decision_makers",
+          "label": "Id. Decision Makers"
+        },
+        {
+          "key": "perception_analysis",
+          "label": "Perception Analysis"
+        },
+        {
+          "key": "proposal",
+          "label": "Proposal / Price Quote"
+        },
+        {
+          "key": "negotiation",
+          "label": "Negotiation / Review"
+        },
+        {
+          "key": "closed_won",
+          "label": "Closed Won"
+        },
+        {
+          "key": "closed_lost",
+          "label": "Closed Lost"
+        }
+      ]
+    },
+    {
+      "name": "Salutation",
+      "description": null,
+      "items": [
+        {
+          "key": "mr",
+          "label": "Mr."
+        },
+        {
+          "key": "ms",
+          "label": "Ms."
+        },
+        {
+          "key": "mrs",
+          "label": "Mrs."
+        },
+        {
+          "key": "miss",
+          "label": "Miss"
+        },
+        {
+          "key": "dr",
+          "label": "Dr."
+        },
+        {
+          "key": "prof",
+          "label": "Prof."
+        }
+      ]
+    },
+    {
+      "name": "Shipping Method",
+      "description": null,
+      "items": [
+        {
+          "key": "standard",
+          "label": "Standard"
+        },
+        {
+          "key": "express",
+          "label": "Express"
+        },
+        {
+          "key": "overnight",
+          "label": "Overnight"
+        },
+        {
+          "key": "pickup",
+          "label": "Customer Pickup"
+        },
+        {
+          "key": "freight",
+          "label": "Freight"
+        },
+        {
+          "key": "digital",
+          "label": "Digital Delivery"
+        },
+        {
+          "key": "other",
+          "label": "Other"
+        }
+      ]
+    }
+  ],
+  "modules": [
+    {
+      "tableName": "accounts",
+      "displayName": "Accounts",
+      "icon": "Business",
+      "fields": [
+        {
+          "name": "account_type",
+          "type": "LIST",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false,
+          "list": "Account Type"
+        },
+        {
+          "name": "annual_revenue",
+          "type": "DECIMAL(10,2)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "billing_city",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "billing_country",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "billing_postal_code",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "billing_state",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "billing_street",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "description",
+          "type": "TEXT",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "email",
+          "type": "EMAIL",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "employees",
+          "type": "INT",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "industry",
+          "type": "LIST",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false,
+          "list": "Industry"
+        },
+        {
+          "name": "name",
+          "type": "VARCHAR(255)",
+          "isRequired": true,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": true
+        },
+        {
+          "name": "phone_alternate",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "phone_fax",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "phone_office",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "shipping_city",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "shipping_country",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "shipping_postal_code",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "shipping_state",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "shipping_street",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "website",
+          "type": "URL",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        }
+      ],
+      "layout": {
+        "tabs": [
+          {
+            "title": "Overview",
+            "columns": [
+              {
+                "width": "50%",
+                "fields": [
+                  "name",
+                  "account_type",
+                  "industry",
+                  "parent_account",
+                  "assigned_user",
+                  "date_entered"
+                ]
+              },
+              {
+                "width": "50%",
+                "fields": [
+                  "website",
+                  "email",
+                  "phone_office",
+                  "phone_alternate",
+                  "phone_fax",
+                  "date_modified"
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Addresses",
+            "columns": [
+              {
+                "width": "50%",
+                "fields": [
+                  "billing_street",
+                  "billing_city",
+                  "billing_state",
+                  "billing_postal_code",
+                  "billing_country"
+                ]
+              },
+              {
+                "width": "50%",
+                "fields": [
+                  "shipping_street",
+                  "shipping_city",
+                  "shipping_state",
+                  "shipping_postal_code",
+                  "shipping_country"
+                ]
+              }
+            ]
+          },
+          {
+            "title": "More Information",
+            "columns": [
+              {
+                "width": "50%",
+                "fields": [
+                  "annual_revenue",
+                  "employees"
+                ]
+              },
+              {
+                "width": "50%",
+                "fields": [
+                  "description"
+                ]
+              }
+            ]
+          }
+        ],
+        "listViewColumns": [
+          "name",
+          "billing_country",
+          "phone_office"
+        ]
+      }
+    },
+    {
+      "tableName": "contacts",
+      "displayName": "Contacts",
+      "icon": "Contacts",
+      "fields": [
+        {
+          "name": "first_name",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "last_name",
+          "type": "VARCHAR(255)",
+          "isRequired": true,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "salutation",
+          "type": "LIST",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false,
+          "list": "Salutation"
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "department",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "email",
+          "type": "EMAIL",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "phone_work",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "phone_mobile",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "birthdate",
+          "type": "DATETIME",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "lead_source",
+          "type": "LIST",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false,
+          "list": "Lead Source"
+        },
+        {
+          "name": "mailing_street",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "mailing_city",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "mailing_state",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "mailing_postal_code",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "mailing_country",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "do_not_call",
+          "type": "BOOLEAN",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "email_opt_out",
+          "type": "BOOLEAN",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "description",
+          "type": "TEXT",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        }
+      ],
+      "layout": {
+        "tabs": [
+          {
+            "title": "Overview",
+            "columns": [
+              {
+                "width": "50%",
+                "fields": [
+                  "salutation",
+                  "first_name",
+                  "last_name",
+                  "title",
+                  "department",
+                  "main_account",
+                  "date_entered"
+                ]
+              },
+              {
+                "width": "50%",
+                "fields": [
+                  "email",
+                  "phone_work",
+                  "phone_mobile",
+                  "reports_to",
+                  "assigned_user",
+                  "date_modified"
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Address",
+            "columns": [
+              {
+                "width": "50%",
+                "fields": [
+                  "mailing_street",
+                  "mailing_city",
+                  "mailing_state",
+                  "mailing_postal_code",
+                  "mailing_country"
+                ]
+              }
+            ]
+          },
+          {
+            "title": "More Information",
+            "columns": [
+              {
+                "width": "50%",
+                "fields": [
+                  "birthdate",
+                  "lead_source",
+                  "do_not_call",
+                  "email_opt_out"
+                ]
+              },
+              {
+                "width": "50%",
+                "fields": [
+                  "description"
+                ]
+              }
+            ]
+          }
+        ],
+        "listViewColumns": [
+          "first_name",
+          "last_name",
+          "title",
+          "main_account",
+          "email",
+          "phone_work"
+        ]
+      }
+    },
+    {
+      "tableName": "cases",
+      "displayName": "Cases",
+      "icon": "SupportAgent",
+      "fields": [
+        {
+          "name": "subject",
+          "type": "VARCHAR(255)",
+          "isRequired": true,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "status",
+          "type": "LIST",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false,
+          "list": "Case Status"
+        },
+        {
+          "name": "priority",
+          "type": "LIST",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false,
+          "list": "Case Priority"
+        },
+        {
+          "name": "case_type",
+          "type": "LIST",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false,
+          "list": "Case Type"
+        },
+        {
+          "name": "origin",
+          "type": "LIST",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false,
+          "list": "Case Origin"
+        },
+        {
+          "name": "description",
+          "type": "TEXT",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "resolution",
+          "type": "TEXT",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "closed_at",
+          "type": "DATETIME",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        }
+      ],
+      "layout": {
+        "tabs": [
+          {
+            "title": "Overview",
+            "columns": [
+              {
+                "width": "50%",
+                "fields": [
+                  "subject",
+                  "account",
+                  "case_type",
+                  "origin",
+                  "date_entered"
+                ]
+              },
+              {
+                "width": "50%",
+                "fields": [
+                  "status",
+                  "priority",
+                  "assigned_user",
+                  "closed_at",
+                  "date_modified"
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Details",
+            "columns": [
+              {
+                "width": "50%",
+                "fields": [
+                  "description"
+                ]
+              },
+              {
+                "width": "50%",
+                "fields": [
+                  "resolution"
+                ]
+              }
+            ]
+          }
+        ],
+        "listViewColumns": [
+          "subject",
+          "account",
+          "status",
+          "priority",
+          "case_type"
+        ]
+      }
+    },
+    {
+      "tableName": "documents",
+      "displayName": "Documents",
+      "icon": "Description",
+      "fields": [
+        {
+          "name": "name",
+          "type": "VARCHAR(255)",
+          "isRequired": true,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "file",
+          "type": "FILE",
+          "isRequired": true,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "status",
+          "type": "LIST",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false,
+          "list": "Document Status"
+        },
+        {
+          "name": "category",
+          "type": "LIST",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false,
+          "list": "Document Category"
+        },
+        {
+          "name": "subcategory",
+          "type": "LIST",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false,
+          "list": "Document Subcategory"
+        },
+        {
+          "name": "document_type",
+          "type": "LIST",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false,
+          "list": "Document Type"
+        },
+        {
+          "name": "revision",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "publish_date",
+          "type": "DATETIME",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "expiration_date",
+          "type": "DATETIME",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "description",
+          "type": "TEXT",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        }
+      ],
+      "layout": {
+        "tabs": [
+          {
+            "title": "Overview",
+            "columns": [
+              {
+                "width": "50%",
+                "fields": [
+                  "name",
+                  "file",
+                  "status",
+                  "revision",
+                  "assigned_user"
+                ]
+              },
+              {
+                "width": "50%",
+                "fields": [
+                  "category",
+                  "subcategory",
+                  "document_type",
+                  "publish_date",
+                  "expiration_date"
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Details",
+            "columns": [
+              {
+                "width": "100%",
+                "fields": [
+                  "description"
+                ]
+              }
+            ]
+          }
+        ],
+        "listViewColumns": [
+          "name",
+          "file",
+          "status",
+          "category",
+          "publish_date"
+        ]
+      }
+    },
+    {
+      "tableName": "leads",
+      "displayName": "Leads",
+      "icon": "Campaign",
+      "fields": [
+        {
+          "name": "salutation",
+          "type": "LIST",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false,
+          "list": "Salutation"
+        },
+        {
+          "name": "first_name",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "last_name",
+          "type": "VARCHAR(255)",
+          "isRequired": true,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "title",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "department",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "account_name",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "status",
+          "type": "LIST",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false,
+          "list": "Lead Status"
+        },
+        {
+          "name": "lead_source",
+          "type": "LIST",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false,
+          "list": "Lead Source"
+        },
+        {
+          "name": "industry",
+          "type": "LIST",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false,
+          "list": "Industry"
+        },
+        {
+          "name": "email",
+          "type": "EMAIL",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "phone_work",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "phone_mobile",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "website",
+          "type": "URL",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "annual_revenue",
+          "type": "DECIMAL(10,2)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "employees",
+          "type": "INT",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "primary_street",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "primary_city",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "primary_state",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "primary_postal_code",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "primary_country",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "do_not_call",
+          "type": "BOOLEAN",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "email_opt_out",
+          "type": "BOOLEAN",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "status_description",
+          "type": "TEXT",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "description",
+          "type": "TEXT",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "converted_at",
+          "type": "DATETIME",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        }
+      ],
+      "layout": {
+        "tabs": [
+          {
+            "title": "Overview",
+            "columns": [
+              {
+                "width": "50%",
+                "fields": [
+                  "salutation",
+                  "first_name",
+                  "last_name",
+                  "title",
+                  "department",
+                  "account_name",
+                  "date_entered"
+                ]
+              },
+              {
+                "width": "50%",
+                "fields": [
+                  "status",
+                  "lead_source",
+                  "email",
+                  "phone_work",
+                  "phone_mobile",
+                  "assigned_user",
+                  "date_modified"
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Address",
+            "columns": [
+              {
+                "width": "50%",
+                "fields": [
+                  "primary_street",
+                  "primary_city",
+                  "primary_state",
+                  "primary_postal_code",
+                  "primary_country"
+                ]
+              }
+            ]
+          },
+          {
+            "title": "More Information",
+            "columns": [
+              {
+                "width": "50%",
+                "fields": [
+                  "industry",
+                  "website",
+                  "annual_revenue",
+                  "employees",
+                  "do_not_call",
+                  "email_opt_out"
+                ]
+              },
+              {
+                "width": "50%",
+                "fields": [
+                  "status_description",
+                  "description"
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Conversion",
+            "columns": [
+              {
+                "width": "50%",
+                "fields": [
+                  "converted_account",
+                  "converted_contact",
+                  "converted_opportunity"
+                ]
+              },
+              {
+                "width": "50%",
+                "fields": [
+                  "converted_at"
+                ]
+              }
+            ]
+          }
+        ],
+        "listViewColumns": [
+          "first_name",
+          "last_name",
+          "account_name",
+          "status",
+          "email",
+          "assigned_user"
+        ]
+      }
+    },
+    {
+      "tableName": "opportunities",
+      "displayName": "Opportunities",
+      "icon": "TrendingUp",
+      "fields": [
+        {
+          "name": "name",
+          "type": "VARCHAR(255)",
+          "isRequired": true,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "amount",
+          "type": "DECIMAL(10,2)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "expected_close_date",
+          "type": "DATETIME",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "sales_stage",
+          "type": "LIST",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false,
+          "list": "Sales Stage"
+        },
+        {
+          "name": "probability",
+          "type": "INT",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "opportunity_type",
+          "type": "LIST",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false,
+          "list": "Opportunity Type"
+        },
+        {
+          "name": "lead_source",
+          "type": "LIST",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false,
+          "list": "Lead Source"
+        },
+        {
+          "name": "next_step",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "loss_reason",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "closed_at",
+          "type": "DATETIME",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "description",
+          "type": "TEXT",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        }
+      ],
+      "layout": {
+        "tabs": [
+          {
+            "title": "Overview",
+            "columns": [
+              {
+                "width": "50%",
+                "fields": [
+                  "name",
+                  "account",
+                  "amount",
+                  "expected_close_date",
+                  "opportunity_type",
+                  "date_entered"
+                ]
+              },
+              {
+                "width": "50%",
+                "fields": [
+                  "sales_stage",
+                  "probability",
+                  "lead_source",
+                  "next_step",
+                  "assigned_user",
+                  "date_modified"
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Details",
+            "columns": [
+              {
+                "width": "50%",
+                "fields": [
+                  "closed_at",
+                  "loss_reason"
+                ]
+              },
+              {
+                "width": "50%",
+                "fields": [
+                  "description"
+                ]
+              }
+            ]
+          }
+        ],
+        "listViewColumns": [
+          "name",
+          "account",
+          "sales_stage",
+          "amount",
+          "expected_close_date",
+          "assigned_user"
+        ]
+      }
+    },
+    {
+      "tableName": "quotes",
+      "displayName": "Quotes",
+      "icon": "RequestQuote",
+      "fields": [
+        {
+          "name": "name",
+          "type": "VARCHAR(255)",
+          "isRequired": true,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "quote_number",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "stage",
+          "type": "LIST",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false,
+          "list": "Quote Stage"
+        },
+        {
+          "name": "valid_until",
+          "type": "DATETIME",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "payment_terms",
+          "type": "LIST",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false,
+          "list": "Payment Terms"
+        },
+        {
+          "name": "shipping_method",
+          "type": "LIST",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false,
+          "list": "Shipping Method"
+        },
+        {
+          "name": "subtotal",
+          "type": "DECIMAL(10,2)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "discount",
+          "type": "DECIMAL(10,2)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "tax",
+          "type": "DECIMAL(10,2)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "shipping",
+          "type": "DECIMAL(10,2)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "total",
+          "type": "DECIMAL(10,2)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": true,
+          "isAudited": false
+        },
+        {
+          "name": "billing_street",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "billing_city",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "billing_state",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "billing_postal_code",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "billing_country",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "shipping_street",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "shipping_city",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "shipping_state",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "shipping_postal_code",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "shipping_country",
+          "type": "VARCHAR(255)",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "terms_conditions",
+          "type": "TEXT",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        },
+        {
+          "name": "description",
+          "type": "TEXT",
+          "isRequired": false,
+          "isReadOnly": false,
+          "showInList": false,
+          "isAudited": false
+        }
+      ],
+      "layout": {
+        "tabs": [
+          {
+            "title": "Overview",
+            "columns": [
+              {
+                "width": "50%",
+                "fields": [
+                  "name",
+                  "quote_number",
+                  "opportunity",
+                  "billing_account",
+                  "billing_contact",
+                  "date_entered"
+                ]
+              },
+              {
+                "width": "50%",
+                "fields": [
+                  "stage",
+                  "valid_until",
+                  "payment_terms",
+                  "shipping_method",
+                  "assigned_user",
+                  "date_modified"
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Totals",
+            "columns": [
+              {
+                "width": "50%",
+                "fields": [
+                  "subtotal",
+                  "discount",
+                  "tax",
+                  "shipping",
+                  "total"
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Addresses",
+            "columns": [
+              {
+                "width": "50%",
+                "fields": [
+                  "billing_street",
+                  "billing_city",
+                  "billing_state",
+                  "billing_postal_code",
+                  "billing_country"
+                ]
+              },
+              {
+                "width": "50%",
+                "fields": [
+                  "shipping_street",
+                  "shipping_city",
+                  "shipping_state",
+                  "shipping_postal_code",
+                  "shipping_country"
+                ]
+              }
+            ]
+          },
+          {
+            "title": "Terms",
+            "columns": [
+              {
+                "width": "50%",
+                "fields": [
+                  "terms_conditions"
+                ]
+              },
+              {
+                "width": "50%",
+                "fields": [
+                  "description"
+                ]
+              }
+            ]
+          }
+        ],
+        "listViewColumns": [
+          "quote_number",
+          "name",
+          "billing_account",
+          "stage",
+          "total",
+          "valid_until"
+        ]
+      }
+    }
+  ],
+  "relationships": [
+    {
+      "type": "one_to_many",
+      "primaryTable": "accounts",
+      "relatedTable": "accounts",
+      "fieldName": "parent_account",
+      "field": {
+        "isRequired": false,
+        "isReadOnly": false,
+        "showInList": true,
+        "isAudited": false
+      },
+      "subpanels": {
+        "primary": {
+          "columns": [
+            "account_type",
+            "annual_revenue",
+            "assigned_user"
+          ],
+          "visible": true
+        }
+      }
+    },
+    {
+      "type": "one_to_many",
+      "primaryTable": "users",
+      "relatedTable": "accounts",
+      "fieldName": "assigned_user",
+      "field": {
+        "isRequired": false,
+        "isReadOnly": false,
+        "showInList": true,
+        "isAudited": false
+      }
+    },
+    {
+      "type": "one_to_many",
+      "primaryTable": "accounts",
+      "relatedTable": "contacts",
+      "fieldName": "main_account",
+      "field": {
+        "isRequired": false,
+        "isReadOnly": false,
+        "showInList": true,
+        "isAudited": false
+      }
+    },
+    {
+      "type": "one_to_many",
+      "primaryTable": "contacts",
+      "relatedTable": "contacts",
+      "fieldName": "reports_to",
+      "field": {
+        "isRequired": false,
+        "isReadOnly": false,
+        "showInList": true,
+        "isAudited": false
+      }
+    },
+    {
+      "type": "one_to_many",
+      "primaryTable": "users",
+      "relatedTable": "contacts",
+      "fieldName": "assigned_user",
+      "field": {
+        "isRequired": false,
+        "isReadOnly": false,
+        "showInList": true,
+        "isAudited": false
+      }
+    },
+    {
+      "type": "one_to_many",
+      "primaryTable": "accounts",
+      "relatedTable": "cases",
+      "fieldName": "account",
+      "field": {
+        "isRequired": false,
+        "isReadOnly": false,
+        "showInList": true,
+        "isAudited": false
+      }
+    },
+    {
+      "type": "one_to_many",
+      "primaryTable": "users",
+      "relatedTable": "cases",
+      "fieldName": "assigned_user",
+      "field": {
+        "isRequired": false,
+        "isReadOnly": false,
+        "showInList": true,
+        "isAudited": false
+      }
+    },
+    {
+      "type": "many_to_many",
+      "primaryTable": "cases",
+      "relatedTable": "contacts"
+    },
+    {
+      "type": "one_to_many",
+      "primaryTable": "users",
+      "relatedTable": "documents",
+      "fieldName": "assigned_user",
+      "field": {
+        "isRequired": false,
+        "isReadOnly": false,
+        "showInList": true,
+        "isAudited": false
+      }
+    },
+    {
+      "type": "many_to_many",
+      "primaryTable": "documents",
+      "relatedTable": "accounts"
+    },
+    {
+      "type": "many_to_many",
+      "primaryTable": "documents",
+      "relatedTable": "contacts"
+    },
+    {
+      "type": "many_to_many",
+      "primaryTable": "documents",
+      "relatedTable": "cases"
+    },
+    {
+      "type": "one_to_many",
+      "primaryTable": "users",
+      "relatedTable": "leads",
+      "fieldName": "assigned_user",
+      "field": {
+        "isRequired": false,
+        "isReadOnly": false,
+        "showInList": true,
+        "isAudited": false
+      }
+    },
+    {
+      "type": "one_to_many",
+      "primaryTable": "accounts",
+      "relatedTable": "leads",
+      "fieldName": "converted_account",
+      "field": {
+        "isRequired": false,
+        "isReadOnly": false,
+        "showInList": true,
+        "isAudited": false
+      }
+    },
+    {
+      "type": "one_to_many",
+      "primaryTable": "contacts",
+      "relatedTable": "leads",
+      "fieldName": "converted_contact",
+      "field": {
+        "isRequired": false,
+        "isReadOnly": false,
+        "showInList": true,
+        "isAudited": false
+      }
+    },
+    {
+      "type": "one_to_many",
+      "primaryTable": "opportunities",
+      "relatedTable": "leads",
+      "fieldName": "converted_opportunity",
+      "field": {
+        "isRequired": false,
+        "isReadOnly": false,
+        "showInList": true,
+        "isAudited": false
+      }
+    },
+    {
+      "type": "one_to_many",
+      "primaryTable": "accounts",
+      "relatedTable": "opportunities",
+      "fieldName": "account",
+      "field": {
+        "isRequired": false,
+        "isReadOnly": false,
+        "showInList": true,
+        "isAudited": false
+      }
+    },
+    {
+      "type": "one_to_many",
+      "primaryTable": "users",
+      "relatedTable": "opportunities",
+      "fieldName": "assigned_user",
+      "field": {
+        "isRequired": false,
+        "isReadOnly": false,
+        "showInList": true,
+        "isAudited": false
+      }
+    },
+    {
+      "type": "one_to_many",
+      "primaryTable": "opportunities",
+      "relatedTable": "quotes",
+      "fieldName": "opportunity",
+      "field": {
+        "isRequired": false,
+        "isReadOnly": false,
+        "showInList": true,
+        "isAudited": false
+      }
+    },
+    {
+      "type": "one_to_many",
+      "primaryTable": "accounts",
+      "relatedTable": "quotes",
+      "fieldName": "billing_account",
+      "field": {
+        "isRequired": false,
+        "isReadOnly": false,
+        "showInList": true,
+        "isAudited": false
+      }
+    },
+    {
+      "type": "one_to_many",
+      "primaryTable": "contacts",
+      "relatedTable": "quotes",
+      "fieldName": "billing_contact",
+      "field": {
+        "isRequired": false,
+        "isReadOnly": false,
+        "showInList": true,
+        "isAudited": false
+      }
+    },
+    {
+      "type": "one_to_many",
+      "primaryTable": "users",
+      "relatedTable": "quotes",
+      "fieldName": "assigned_user",
+      "field": {
+        "isRequired": false,
+        "isReadOnly": false,
+        "showInList": true,
+        "isAudited": false
+      }
+    },
+    {
+      "type": "many_to_many",
+      "primaryTable": "accounts",
+      "relatedTable": "contacts"
+    },
+    {
+      "type": "many_to_many",
+      "primaryTable": "opportunities",
+      "relatedTable": "contacts"
+    },
+    {
+      "type": "many_to_many",
+      "primaryTable": "documents",
+      "relatedTable": "opportunities"
+    },
+    {
+      "type": "many_to_many",
+      "primaryTable": "documents",
+      "relatedTable": "quotes"
+    }
+  ]
+}

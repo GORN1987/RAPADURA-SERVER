@@ -6,7 +6,9 @@
   "scripts": {
     "start": "node index.js",
     "test": "jest",
-    "mcp": "node mcp/stdio.js"
+    "mcp": "node mcp/stdio.js",
+    "package:export": "node scripts/exportPackage.js",
+    "package:install": "node scripts/installPackage.js"
   },
   "keywords": [],
   "author": "",
